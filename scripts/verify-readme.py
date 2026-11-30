@@ -62,6 +62,8 @@ def check_links_and_structure(doc_path: Path, text: str):
                 raise SystemExit(f"{doc_path.name}:{idx}: missing relative link target {target}")
         for m in re.finditer(r'<img\s+[^>]*src="([^"]+)"', line):
             src = m.group(1)
+            if src.startswith(("http://", "https://")):
+                continue
             if not (doc_path.parent / src).exists():
                 raise SystemExit(f"{doc_path.name}:{idx}: missing image {src}")
 

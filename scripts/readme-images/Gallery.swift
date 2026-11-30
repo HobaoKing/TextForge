@@ -591,7 +591,8 @@ final class Gallery {
         let homeBarHeight: CGFloat = 26
 
         let canvas = UIView()
-        canvas.backgroundColor = UIColor(red: 0.965, green: 0.973, blue: 0.984, alpha: 1)
+        canvas.backgroundColor = .clear
+        canvas.isOpaque = false
 
         let card = UIView()
         card.backgroundColor = .white
@@ -687,7 +688,7 @@ final class Gallery {
         canvas.layoutIfNeeded()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
-        format.opaque = true
+        format.opaque = false
         let image = UIGraphicsImageRenderer(size: canvas.bounds.size, format: format).image { context in
             canvas.layer.render(in: context.cgContext)
         }

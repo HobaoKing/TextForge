@@ -1,10 +1,14 @@
 # TextForge
 
-**iOS 富文本标签与输入框** · UIKit · iOS 15+ · Swift / Objective-C
+![iOS 15+](https://img.shields.io/badge/iOS-15%2B-007AFF?style=flat-square)
+![Swift 6 & Objective-C](https://img.shields.io/badge/Language-Swift%206%20%7C%20Objective--C-F05138?style=flat-square)
+![Swift Package Manager](https://img.shields.io/badge/SPM-Compatible-4BC51D?style=flat-square)
+![Zero 3rd-Party Dependencies](https://img.shields.io/badge/Dependencies-None%20(UIKit%20%C2%B7%20WebKit%20%C2%B7%20libxml2)-5856D6?style=flat-square)
+![Apache 2.0 License](https://img.shields.io/badge/License-Apache--2.0-lightgrey?style=flat-square)
 
-TextForge 是面向 iOS 15+ 的 UIKit 富文本组件库，专注于替代 `YYLabel` / `YYTextView` 以及扩展原生 `UILabel` / `UITextView`。核心命名与接口语义贴近 `YYText`（`TextForgeLabel`、`TextForgeTextView`、`TextForgeHighlight`、`TextForgeAttachment`、`TextForgeLayout`），**老项目中的 `YYLabel` / `YYTextView` 可以按页面低成本快速切换**；同时在普通纯文本与键盘编辑时沿用系统原生绘制、基线对齐、Dynamic Type、VoiceOver 与拼音输入法行为。
+TextForge 是面向 iOS 15+ 的 UIKit 富文本组件库，专注于替代 `YYLabel` / `YYTextView` 并扩展原生 `UILabel` / `UITextView`。**零第三方依赖**（仅链接系统 `UIKit`、`WebKit` 与 `libxml2`），原生支持 **Swift 6 严格并发（`@MainActor`）与 Objective-C**；核心命名与用法贴近 `YYText`，**老项目可按页面低成本快速切换**，同时在普通纯文本与键盘编辑态保持系统原生的绘制、基线对齐、Dynamic Type、VoiceOver 与拼音输入法体验。
 
-[快速上手](#快速上手) · [从 YYText 快速切换](#从-yytext-快速切换) · [核心场景](#核心场景按使用频率排序) · [安装](#安装) · [完整图文指南](docs/guide.md) · [整页可运行示例](docs/recipes.md)
+[快速上手](#快速上手) · [能力与 YYText 切换对照](#核心能力与-yytext-切换对照) · [安装](#安装) · [核心场景](#核心场景按使用频率排序) · [完整图文指南](docs/guide.md) · [整页可运行示例](docs/recipes.md)
 
 <table>
   <tr>
@@ -15,50 +19,38 @@ TextForge 是面向 iOS 15+ 的 UIKit 富文本组件库，专注于替代 `YYLa
     </td>
     <td width="54%" valign="middle">
       <b>实机运行演示（完整涵盖 7 大核心场景）</b><br><br>
-      1. <b>替换 UILabel</b>：内边距与行段距、固定行高防大图标撑高、多行缩字与基线对齐。<br>
-      2. <b>交互与选区</b>：扩大点击热区、点击「…展开全文」刷新高度、自由拖选与「引用」菜单。<br>
-      3. <b>评论输入框</b>：占位、上屏后 <code>#话题#</code> <code>@提及</code> 就地高亮、UTF-16 限字（不劈开 Emoji）与 1~4 行自动长高。<br>
-      4. <b>图文与标签</b>：行内真 <code>UIButton</code> 点击切换状态、惰性徽章、复制/朗读替代与双向圆角标签。<br>
+      1. <b>替换 UILabel</b>：内边距与间距、<code>fixedLineHeight</code> 防撑高、缩字与基线对齐。<br>
+      2. <b>交互与选区</b>：扩大点击热区、「…展开全文」、长按拖选与「引用」菜单。<br>
+      3. <b>评论输入框</b>：占位、上屏后 <code>#话题#</code> <code>@提及</code> 高亮、UTF-16 限字与自动长高。<br>
+      4. <b>图文与标签</b>：行内真 <code>UIButton</code>、惰性徽章、替代文本与双向圆角标签。<br>
       5. <b>列表多级缓存</b>：<code>TextForgeListLayoutCache</code> 预取命中与行高复用。<br>
-      6. <b>HTML 文章</b>：统一阅读样式、文字占位先出、宿主图片渐进替换。<br>
-      7. <b>自绘与调试</b>：头像文字环绕、荧光笔/下划线与一键开启 <code>debugOptions</code> 叠层。<br><br>
-      <sub>完整代码与整页工程见 <a href="docs/guide.md">完整图文指南</a> · <a href="docs/recipes.md">整页可运行示例</a>（另附 <a href="docs/showcase/demo.mp4">MP4 高清原片</a>）。</sub>
+      6. <b>HTML 文章</b>：阅读样式、占位先出、宿主接管图片后渐进替换。<br>
+      7. <b>自绘与调试</b>：头像环绕、自绘荧光笔/下划线与 <code>debugOptions</code> 叠层。<br><br>
+      <sub>完整双语源码见 <a href="docs/guide.md">图文指南</a> 与 <a href="docs/recipes.md">整页示例</a> · <a href="docs/showcase/demo.mp4">下载 / 查看 MP4 原片</a></sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## 从 YYText 快速切换
+## 核心能力与 YYText 切换对照
 
-如果你当前正在使用 [YYText](https://github.com/ibireme/YYText)，可以按下面的对应关系逐个页面平滑替换，无需推翻上层业务排版模型：
+老项目从 [YYText](https://github.com/ibireme/YYText) 迁移时，无需推翻上层业务模型，可按场景逐页平滑替换：
 
-| 原 YYText 组件 / 能力 | TextForge 对应接口 | 迁移差异与优势 |
-| :--- | :--- | :--- |
-| `YYLabel` | `TextForgeLabel` | 纯文本直接沿用系统 `UILabel` 绘制；保留 `contentInsets` / `textContainerInset`、`truncationToken`、`exclusionPaths` 与 `highlightTapAction` |
-| `YYTextView` | `TextForgeTextView` | 基于原生 `UITextView`，保留系统键盘与安全输入；提供 `placeholder`、`onTextChange`（屏蔽拼音组字中间回调）、`updateTextAttributes` 与自动长高 |
-| `YYTextHighlight` / `YYTextBorder` | `TextForgeHighlight` / `TextForgeBackground` / `TextForgeDrawing` | 局部点击支持扩大热区 `highlightTouchExtensionRadius` 与 `userInfo`；圆角标签用 `horizontalMargin` 自动隔开间距 |
-| `YYTextLayout` / `YYTextContainer` | `TextForgeLayout` / `TextForgeContainer` | 额外提供 `TextForgeListLayoutCache`，把列表预取、冷启动测高与位图预算统一起来 |
-| `yy_attachmentString...` | `TextForgeAttachment` | 支持图片裁切模式、惰性 `provider` 视图附件（滑出自动卸载），以及独立的复制/朗读替代文本 |
-
----
-
-## 为什么选 TextForge
-
-| 你的需求 | 推荐方案 | 说明 |
-| :--- | :--- | :--- |
-| 替换 `UILabel` / `YYLabel`，加内边距/行距/缩字 | `TextForgeLabel` | 与系统 `UILabel` 行高和首行基线对齐，按需切换排版路径 |
-| 协议/用户名局部点击、超 N 行「展开全文」、长按选区加「引用」 | `TextForgeLabel` + `TextForgeHighlight` | 扩大细小热区、支持 iOS 16+ 自定义编辑菜单与 VoiceOver 链接转子 |
-| 评论输入框：占位、防打断拼音、高亮 `#话题#`、限字数、随内容长高 | `TextForgeTextView` | 拼音组字期不回调 `onTextChange`，按 UTF-16 安全截断，不劈开 Emoji |
-| 信息流卡片图文混排、行内可点按钮、圆角标签 | `TextForgeAttachment` / `TextForgeBackground` | 行内 `UIView` 滚出屏幕自动卸载；支持单独配置复制和朗读替代文本 |
-| 长列表防掉帧：预取、测高、复用同一份结果 | `TextForgeListLayoutCache` | 首屏未命中预取时同步兜底测高，位图淘汰后几何缓存仍可用 |
-| 公告/文章 HTML 渲染与宿主图片接管 | `TextForgeHTML` | 统一阅读字体与栏宽，宿主接管图片缓存并按 `didChangeSize` 增量刷新 |
+| 业务场景 | TextForge 组件 | 对应 YYText | 优势与迁移要点 |
+| :--- | :--- | :--- | :--- |
+| 替换标签，设内边距、行距、固定行高与自动缩字 | `TextForgeLabel` | `YYLabel` | 纯文本直接走系统 `UILabel` 绘制且与系统首行基线一致；保留 `contentInsets`、`truncationToken` 与 `exclusionPaths` |
+| 协议/用户名点击、长按拖选与「引用」菜单 | `TextForgeHighlight` / `TextForgeSelectionAction` | `YYTextHighlight` | 扩大细小热区 `highlightTouchExtensionRadius`、支持 `userInfo` 传业务模型、iOS 16+ 自定义编辑菜单与 VoiceOver 转子 |
+| 评论输入框占位、防打断拼音、高亮与自动长高 | `TextForgeTextView` | `YYTextView` | 保留系统键盘与安全输入；`onTextChange` 屏蔽拼音组字期回调，`updateTextAttributes` 就地染色不跳光标，UTF-16 限字不劈开 Emoji |
+| 行内图片、真实可点按钮与「置顶」圆角标签 | `TextForgeAttachment` / `TextForgeBackground` / `TextForgeDrawing` | `yy_attachmentString` / `YYTextBorder` | 行内 `UIView` 支持惰性 `provider` 与滑出自动卸载；支持配置复制/朗读替代文本；`horizontalMargin` 隔开间距不插空格 |
+| 长列表滚动防掉帧、预取与行高缓存 | `TextForgeListLayoutCache` / `TextForgeLayout` | `YYTextLayout` / `YYTextContainer` | `prefetchRowsAt`、`heightForRowAt` 与 `cellForRowAt` 共用同一份结果；首屏未命中同步测高，位图淘汰后几何仍命中 |
+| 通知公告与 HTML 图文长文章渲染 | `TextForgeHTML` / `TextForgeHTMLReadingStyle` | — | 自动注入 App 默认字体与栏宽，宿主接管图片下载缓存并按 `didChangeSize` 增量刷新，支持切换文章取消旧任务 |
 
 ---
 
 ## 快速上手
 
-下面两段代码覆盖了 80% 业务接入时的第一站：左边是信息流里的**动态正文标签**，右边是底部的**评论输入框**。Swift 完整上下文与对应的 Objective-C 写法均在 [完整图文指南](docs/guide.md)。
+下面两段代码覆盖了约 80% 业务接入时的常见场景：第一段是信息流里的**动态正文标签**，第二段是底部的**评论输入框**。完整上下文与 Objective-C 对等写法均在 [完整图文指南](docs/guide.md)。
 
 ### 1. 信息流正文标签（内边距 + 局部点击 + 展开全文）
 
@@ -162,7 +154,7 @@ final class CommentComposerController: UIViewController, UITextViewDelegate {
 https://github.com/HobaoKing/TextForge.git
 ```
 
-建议选择 **Up to Next Minor Version**（起始版本 `1.0.8`），将 `TextForge` 加入目标 target。Swift 使用 `import TextForge`，Objective-C 使用 `@import TextForge;`。
+建议选择 **Up to Next Minor Version**（起始版本 `1.0.8`），将 `TextForge` 加入目标 target。Swift 使用 `import TextForge`，Objective-C 使用 `@import TextForge;`。全库零第三方依赖。
 
 <details>
 <summary>在 Package.swift 中声明依赖、锁定精确版本或本地调试</summary>
@@ -230,7 +222,7 @@ let package = Package(
 
 ### 3. 评论与发帖输入框（`TextForgeTextView`）
 
-保留系统键盘、`UITextViewDelegate` 和中文拼音输入法体验，专治输入框场景下的三大痛点：组字期乱回调、改颜色跳光标、Emoji 截断成乱码以及手动算高度。
+保留系统键盘、`UITextViewDelegate` 和中文拼音输入法体验，专治输入框场景下的四个常见痛点：组字期乱回调、改颜色跳光标、Emoji 截断成乱码以及手动算高度。
 
 <img src="docs/images/3.2-text-limit.png" width="420" alt="输入超出 UTF-16 上限后安全截断并保留完整表情">
 

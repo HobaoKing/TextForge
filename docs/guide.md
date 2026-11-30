@@ -526,7 +526,7 @@ final class QuoteableParagraphView: UIView {
 
 ## 3. 评论与发帖输入框
 
-`TextForgeTextView` 继承自系统 `UITextView`，继续保留系统键盘、`UITextViewDelegate`、拼写检查与密码安全输入能力，专门解决自定义社交输入栏里的三个常见坑。
+`TextForgeTextView` 继承自系统 `UITextView`，继续保留系统键盘、`UITextViewDelegate`、拼写检查与密码安全输入能力，专门解决社交评论与发帖输入栏里的常见痛点。
 
 ### 3.1 占位文案与不挪光标的就地高亮
 
