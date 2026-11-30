@@ -10,6 +10,7 @@
 		7201A1C110F1BC2AC9BEE24B /* TextForge in Frameworks */ = {isa = PBXBuildFile; productRef = 0734B17A12A923087AC12856 /* TextForge */; };
 		8B10F6A4C5D8D0EEFA7BE112 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 77BEFFBD4576969D5A4A7F95 /* main.m */; };
 		A31CAEA2EAEC7EDD84DA616C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D1AAC495A71684178AD3A0C3 /* Foundation.framework */; };
+		7CA52D2A061C4DA3930C558B /* Recipes.m in Sources */ = {isa = PBXBuildFile; fileRef = 776A36205DEF47F9A6D20466 /* Recipes.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -17,6 +18,8 @@
 		BAB88BC7B66FDE7E78DAB916 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = ../Info.plist; sourceTree = "<group>"; };
 		D1AAC495A71684178AD3A0C3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		FD48334CAA3D56FB6279E326 /* TextForgeObjectiveCExample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TextForgeObjectiveCExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		776A36205DEF47F9A6D20466 /* Recipes.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Recipes.m; sourceTree = "<group>"; };
+		0D4082666EC2417CAC05AAF4 /* Recipes.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Recipes.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -46,6 +49,8 @@
 				18BC968983FB105380C750A1 /* Products */,
 				6ED8FB20FD91DB48B284C9C4 /* Frameworks */,
 				77BEFFBD4576969D5A4A7F95 /* main.m */,
+				0D4082666EC2417CAC05AAF4 /* Recipes.h */,
+				776A36205DEF47F9A6D20466 /* Recipes.m */,
 				BAB88BC7B66FDE7E78DAB916 /* Info.plist */,
 			);
 			sourceTree = "<group>";
@@ -137,6 +142,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8B10F6A4C5D8D0EEFA7BE112 /* main.m in Sources */,
+				7CA52D2A061C4DA3930C558B /* Recipes.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

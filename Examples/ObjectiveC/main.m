@@ -1,5 +1,6 @@
 @import UIKit;
 @import TextForge;
+#import "Recipes.h"
 
 @interface ExampleViewController : UIViewController <UITextViewDelegate>
 @property (nonatomic, strong) TextForgeLabel *forgeLabel;
@@ -485,7 +486,8 @@
 // 在系统提供的窗口场景中显示独立示例。
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)options {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
-    self.window.rootViewController = [[ExampleViewController alloc] init];
+    self.window.rootViewController = [NSProcessInfo.processInfo.arguments containsObject:@"--verify"]
+        ? [[ExampleViewController alloc] init] : TextForgeRecipeRoot();
     [self.window makeKeyAndVisible];
 }
 @end

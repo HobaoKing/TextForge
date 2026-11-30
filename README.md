@@ -1,55 +1,38 @@
 # TextForge
 
-Reusable iOS text rendering and input components for Swift and Objective-C.
+**让 iOS 里的文字能排、能点、能选，也能编辑。**
 
-TextForge 支持 iOS 15+，基于 UIKit、Foundation、WebKit 与系统 libxml2，为 Swift 与 Objective-C 提供从基础 `UILabel` 替换到富文本混排、交互选区、异步列表缓存、HTML 导入与编辑输入的渐进式解决方案。
+保留 UIKit 的用法。需要让评论「展开全文」、给文章加载配图，或让输入框随内容长高时，再换上 `TextForgeLabel` 或 `TextForgeTextView`。
 
-> 在主线程创建和更新控件。业务侧的输入规则、字数上限、键盘避让与提交策略由宿主决定。
+**iOS 15+ · UIKit · Swift / Objective-C**
 
----
+[安装](#swift-package-manager-spm-安装与配置) · [看效果与代码](#功能速查) · [运行完整场景](docs/recipes.md)
 
-## 按场景速查功能
+## 功能速查
 
-| 常见需求 | 对应能力 / 核心 API | 查看章节 |
-| :--- | :--- | :--- |
-| 替换 `UILabel`，控制内边距与字/行/段距 | `TextForgeLabel`、`contentInsets`、`characterSpacing`、`lineSpacing`、`paragraphSpacing` | [1.1 基础间距与内边距](#11-基础间距与内边距) |
-| 多字体/表情混排锁死行高、内容垂直对齐、单行与多行自动缩字 | `fixedLineHeight`、`textVerticalAlignment`、`minimumScaleFactor` | [1.2 固定行高对齐与自动缩字](#12-固定行高对齐与自动缩字) |
-| 与系统 `UILabel` 行高一致、基线约束对齐，以及仍存在的排版差异 | `firstBaselineAnchor`、`lastBaselineAnchor` | [1.3 与系统 UILabel 的一致性](#13-与系统-uilabel-的一致性) |
-| 正文里嵌入图标、徽章、头像并保持比例裁切 | `TextForgeAttachment.image(_:contentMode:size:font:alignment:)` | [2.1 图片附件与内容模式裁切](#21-图片附件与内容模式裁切) |
-| 行内嵌入真实按钮/控件，仅进入屏幕时再创建视图 | `TextForgeAttachment.view`、`view(size:font:alignment:provider:)` | [2.2 行内嵌入式视图与惰性加载](#22-行内嵌入式视图与惰性加载) |
-| 让附件在复制和 VoiceOver 朗读时转成有意义的文本 | `TextForgeAttachment.withTextAlternatives(_:copyText:accessibilityText:)` | [2.3 附件复制与朗读替代文本](#23-附件复制与朗读替代文本) |
-| 生成行内圆角描边标签，自动隔离中英/阿语等双向边界间距 | `TextForgeBackground`、`horizontalMargin`、`apply(to:range:horizontalMargin:)` | [2.4 行内圆角标签与双向间距](#24-行内圆角标签与双向间距) |
-| 局部片段点击/长按，扩大过小链接触控热区，VoiceOver 逐个跳转链接 | `TextForgeHighlight`、`highlightTapAction`、`highlightTouchExtensionRadius` | [3.1 局部高亮点击与热区扩大](#31-局部高亮点击与热区扩大) |
-| 长按拖选文本、按词/指定区间选中、全选、菜单里加「引用」等自定义项 | `isSelectable`、`allowsCopy`、`selectWord(at:)`、`selectionActions`、`clearsSelectionOnOutsideTap` | [3.2 自由拖选与系统复制菜单](#32-自由拖选与系统复制菜单) |
-| 自定义可点击「…展开全文」尾巴并探测是否发生截断 | `truncationToken`、`TextForgeContainer.readMoreToken`、`isTruncated` | [4.1 自定义截断展开标记](#41-自定义截断展开标记) |
-| 头像、角标或浮层旁让正文自动文字环绕避让 | `exclusionPaths` | [4.2 文字环绕避让路径](#42-文字环绕避让路径) |
-| 离线算高、查逐行基线与字符位置、高亮搜索词视觉片段框 | `TextForgeContainer`、`TextForgeLayout`、`lines`、`characterIndex(at:)`、`rects(forRange:)` | [4.3 容器预排版与几何查询](#43-容器预排版与几何查询) |
-| 波浪线、荧光笔、引用竖线等自绘装饰；排查对齐问题时画出行框和基线 | `TextForgeDrawing`、`TextForgeDebugOptions`、`debugOptions` | [4.4 自定义绘制与排版调试](#44-自定义绘制与排版调试) |
-| 长文单标签后台预排版与异步光栅化 | `setAttributedTextAsynchronously`、`TextForgeLayout.prepare`、`TextForgeLayoutTask` | [5.1 单控件异步预排版与取消](#51-单控件异步预排版与取消) |
-| 滚动列表跨 Cell 复用缓存、冷启动合并与位图/几何预算分离 | `TextForgeListItem`、`TextForgeListLayoutCache` | [5.2 滚动列表跨单元复用缓存](#52-滚动列表跨单元复用缓存) |
-| 轻量把 HTML 片段转为 `NSAttributedString` | `TextForgeHTML.attributedString(from:baseURL:completion:)` | [6.1 HTML 轻量异步转换](#61-html-轻量异步转换) |
-| HTML 阅读默认样式、作者样式覆盖、宿主图片接管与多图合批刷新 | `TextForgeHTMLReadingStyle`、`TextForgeHTML.importHTML`、`TextForgeHTMLImageUpdate` | [6.2 阅读样式与多图合批导入](#62-阅读样式与多图合批导入) |
-| 输入框富文本占位、过滤输入法组字回调与安全就地语法高亮 | `TextForgeTextView`、`placeholderAttributedText`、`onTextChange`、`updateTextAttributes` | [6.3 输入框占位与就地高亮](#63-输入框占位与就地高亮) |
-| 输入框限制字数、随内容自动增高到指定行数后滚动 | `maximumTextLength`、`onTextLimitReached`、`minimumNumberOfLines`、`maximumNumberOfLines`、`preferredHeight` | [6.4 字数上限与高度自适应](#64-字数上限与高度自适应) |
+- **标签排版**：[1.1 内边距与间距](#11-内边距与间距) · [1.2 固定行高](#12-固定行高) · [1.3 自动缩字](#13-自动缩字) · [1.4 与 UILabel 对照](#14-与-uilabel-的一致性)
+- **行内图文**：[2.1 放图片](#21-图片附件) · [2.2 放按钮](#22-视图附件) · [2.3 复制和朗读附件](#23-附件的复制与朗读文本) · [2.4 画圆角标签](#24-行内圆角标签)
+- **点击与复制**：[3.1 高亮和点击范围](#31-高亮点击与热区) · [3.2 选词、拖选、复制](#32-选区与复制)
+- **复杂排版**：[4.1 展开全文](#41-截断与展开) · [4.2 正文绕开头像](#42-文字环绕) · [4.3 测量和查文字位置](#43-预排版与几何查询) · [4.4 自己画装饰](#44-自定义绘制) · [4.5 看行框和基线](#45-排版调试)
+- **长文与列表**：[5.1 后台排版](#51-异步预排版) · [5.2 列表预取和行高缓存](#52-列表缓存)
+- **HTML**：[6.1 显示 HTML 片段](#61-html-片段) · [6.2 导入带图片的文章](#62-阅读样式与图片)
+- **输入框**：[7.1 占位和话题高亮](#71-占位与就地高亮) · [7.2 限制输入长度](#72-字数上限) · [7.3 随内容增高](#73-高度自适应)
 
----
+刚接入的话，从 [1.1 的标签](#11-内边距与间距) 或 [7.1 的输入框](#71-占位与就地高亮) 开始。想看几项能力怎样一起用，可以直接跑[信息流、HTML 文章页和评论输入栏](docs/recipes.md)。
 
 ## Swift Package Manager (SPM) 安装与配置
 
 ### 1. Xcode 工程接入
 
-1. 打开消费项目的 `.xcworkspace` 或 `.xcodeproj`，选择 **File → Add Package Dependencies…**（或在 Project → Package Dependencies 点击 **+**）。
-2. 在搜索栏输入仓库地址：
+1. 打开你的 Xcode 工程，在菜单里选 **File → Add Package Dependencies…**。
+2. 输入仓库地址：
    ```text
    https://github.com/HobaoKing/TextForge.git
    ```
-3. 选择依赖规则（Dependency Rule）：
-   - **生产/团队锁版本（推荐）**：选择 **Exact Version**，填入 `1.0.8`。
-   - **自动跟随向后兼容补丁**：选择 **Up to Next Minor Version**，起始版本 `1.0.8`（即 `1.0.8 ..< 1.1.0`）。
-   - **特性分支联调**：选择 **Branch**（例如 `master`）。
-   - **本地源码联调**：将本地克隆的 `TextForge` 文件夹拖入 Xcode workspace，或通过 **Add Local…** 引入，可直接覆盖同名远程包依赖。
-4. 在产品选择页将 **`TextForge`** 添加到实际使用它的 App、Framework 或 Extension target。
-5. 建议将 `.xcodeproj` / `.xcworkspace` 与 `Package.resolved` 一并纳入版本控制；若 Xcode 解析缓存异常，可执行 **File → Packages → Reset Package Caches** 后再 **Resolve Package Versions**。
+3. 想锁定版本，选 **Exact Version**，填 `1.0.8`；想跟随补丁更新，选 **Up to Next Minor Version**，起始版本填 `1.0.8`。
+4. 把 `TextForge` 产品加到实际使用它的 target。在 Swift 写 `import TextForge`，在 Objective-C 的 `.m` / `.mm` 写 `@import TextForge;`。
+
+如果要改库源码一起调试，先克隆仓库，再用 **Add Local…** 添加本地目录。
 
 ### 2. 在 `Package.swift` 中接入
 
@@ -87,282 +70,326 @@ let package = Package(
 ### 3. 构建环境与链接说明
 
 - **最低部署版本**：iOS 15.0+。
-- **系统依赖**：`Package.swift` 已自动链接系统 `WebKit.framework` 与 `libxml2.tbd`（`TextForgeHTML` 并在运行期主动引用 `WebKit` 类以兼容开启 `-dead_strip_dylibs` 的宿主），集成方无需手动添加系统库。
-- **Objective-C 宿主**：需要在对应 target 的 Build Settings 开启 **Enable Modules (C and Objective-C)**（`CLANG_ENABLE_MODULES = YES`），在 `.m` / `.mm` 文件中通过 `@import TextForge;` 导入，切勿关闭 Swift 头文件导出。
-- **版本与发布规则**：SPM 安装版本以 Git 标签为准。自 `1.0.6` 起 Git 标签与 SemVer 版本号一致，Release 标题为 `TextForge <版本号>`。
+- **系统依赖**：SwiftPM 会链接 WebKit 和 libxml2，不用手动加系统库。
+- **Objective-C 找不到模块？** 在使用 TextForge 的 target 检查 **Enable Modules (C and Objective-C)**（`CLANG_ENABLE_MODULES = YES`），并保留 Swift 生成的 Objective-C 头文件。
 
 ---
 
-## 阶段一：从零替换 UILabel
+## 示例
 
-仅用几行配置，把原生 `UILabel` 缺少的内边距、统一字/行/段距、固定行高与自动缩字补齐，纯文本与富文本直接共用一套引擎。
+每节先看效果。想照着做，再展开「查看代码」，里面同时有 Swift 和 Objective-C。使用前先导入 `UIKit` 和 `TextForge`，在主线程创建和更新控件。
 
-### 1.1 基础间距与内边距
+配图由[模拟器配图程序](scripts/readme-images/Gallery.swift)生成。辅助线和小字是图上的标注；实际的点击、滚动、菜单和键盘请在[独立示例 App](docs/recipes.md)里试。
 
-- **解决什么问题**：原生 `UILabel` 没有内置 `contentInsets`，纯文本设字距/行距/段距也常常要手拼 `NSMutableParagraphStyle`；`TextForgeLabel` 直接提供统一属性，纯文本和现有 `NSAttributedString` 都能无缝继承。
+---
 
-#### Swift
+## 1. 替换 UILabel
+
+`TextForgeLabel` 继承自 `UILabel`，原有属性和用法不变，另外补上内边距、间距、固定行高等属性。
+
+### 1.1 内边距与间距
+
+直接在标签上设置内边距和字距、行距、段距，纯文本和富文本都生效，不用手拼 `NSParagraphStyle`。
+
+<img src="docs/images/1.1-spacing.png" width="375" alt="左边是系统 UILabel，右边是设置了内边距、字距、行距和段距的 TextForgeLabel">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
-func makeBasicLabel() -> TextForgeLabel {
+@MainActor
+func makeSpacedLabel() -> TextForgeLabel {
     let label = TextForgeLabel()
     label.font = .systemFont(ofSize: 15)
-    label.textColor = .label
     label.numberOfLines = 0
     label.contentInsets = UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16)
     label.characterSpacing = 0.5
     label.lineSpacing = 6
     label.paragraphSpacing = 10
-    label.text = "第一段展示内边距、字距与行距的均衡呼吸感。\n第二段通过 paragraphSpacing 自动拉开段间距离。"
+    label.text = "第一段比较长，折行后能看到行距。\n第二段和上一段之间多出段距。"
     return label
-}
-
-// 如需直接产出包含间距的纯正 NSAttributedString 供第三方控件或离线计算使用：
-func makeStyledAttributedText() -> NSAttributedString {
-    let raw = NSAttributedString(string: "离线复用同一套字距、行距与段距规则。")
-    return TextForgeTypography.styledText(
-        raw,
-        characterSpacing: 0.5,
-        lineSpacing: 6,
-        paragraphSpacing: 10
-    )
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-static TextForgeLabel *MakeBasicLabel(void) {
+static TextForgeLabel *MakeSpacedLabel(void) {
     TextForgeLabel *label = [[TextForgeLabel alloc] init];
     label.font = [UIFont systemFontOfSize:15];
-    label.textColor = UIColor.labelColor;
     label.numberOfLines = 0;
     label.contentInsets = UIEdgeInsetsMake(12, 16, 12, 16);
     label.characterSpacing = 0.5;
     label.lineSpacing = 6;
     label.paragraphSpacing = 10;
-    label.text = @"第一段展示内边距、字距与行距的均衡呼吸感。\n第二段通过 paragraphSpacing 自动拉开段间距离。";
+    label.text = @"第一段比较长，折行后能看到行距。\n第二段和上一段之间多出段距。";
     return label;
-}
-
-static NSAttributedString *MakeStyledAttributedText(void) {
-    NSAttributedString *raw = [[NSAttributedString alloc] initWithString:@"离线复用同一套字距、行距与段距规则。"];
-    return [TextForgeTypography styledText:raw
-                          characterSpacing:@(0.5)
-                               lineSpacing:@(6)
-                          paragraphSpacing:@(10)];
 }
 ```
 
-- **注意事项**：
-  - `contentInsets` 同时影响绘制区域、`intrinsicContentSize` 与 `sizeThatFits(_:)`，并与 `textContainerInset` 等价同步。
-  - 若 `attributedText` 本身已设置圆角背景 `horizontalMargin`，`TextForgeTypography.styledText` 会在叠加 `characterSpacing` 时保留该水平留白不被覆盖。
+</details>
 
----
+- `contentInsets` 计入 `intrinsicContentSize` 和 `sizeThatFits(_:)`，`textContainerInset` 是它的别名。
+- 三个间距设为 0 时沿用富文本自己的段落样式。
+- 不经过标签也能得到同样的间距：`TextForgeTypography.styledText(_:characterSpacing:lineSpacing:paragraphSpacing:)` 返回带间距的 `NSAttributedString`。
 
-### 1.2 固定行高对齐与自动缩字
+### 1.2 固定行高
 
-- **解决什么问题**：混排不同字号、大号 Emoji 或多语言文字时，默认行高会被更高字体撑开导致列表视觉参差不齐；`fixedLineHeight` 将每行几何高度锁死为固定点数并按该行字体居中基线。结合 `textVerticalAlignment` 可控制短文本在固定高度控件内的上下位置，`adjustsFontSizeToFitWidth` + `minimumScaleFactor` 则在文本放不下时自动缩字，单行和多行都适用。
+大图标或大字号会把所在行撑高。想让每行等高，用 `fixedLineHeight`；想让**整段文字**贴着标签顶部、居中或贴底，用 `textVerticalAlignment`。这是两个独立设置。
 
-#### Swift
+<img src="docs/images/1.2-fixed-line-height.png" width="375" alt="上半部分对照自然行高与固定行高，下半部分展示整段文字顶对齐、居中和底对齐">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
+@MainActor
+func makeFixedLineHeightLabel(badge: UIImage, alignment: TextForgeVerticalAlignment = .center) -> TextForgeLabel {
+    let font = UIFont.systemFont(ofSize: 15)
+    let text = NSMutableAttributedString(string: "第一行文字\n第二行 ", attributes: [.font: font])
+    text.append(TextForgeAttachment.image(badge, size: CGSize(width: 34, height: 24), font: font, alignment: .center))
+    text.append(NSAttributedString(string: " 图标\n第三行文字", attributes: [.font: font]))
 
-func makeFixedLineHeightLabel() -> TextForgeLabel {
     let label = TextForgeLabel()
     label.numberOfLines = 0
-    label.fixedLineHeight = 26
-    label.textVerticalAlignment = .top
-    label.contentInsets = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
-
-    let text = NSMutableAttributedString(
-        string: "26pt 固定行高混排：",
-        attributes: [.font: UIFont.systemFont(ofSize: 15)]
-    )
-    text.append(NSAttributedString(
-        string: "22pt 大号标题",
-        attributes: [.font: UIFont.boldSystemFont(ofSize: 22), .foregroundColor: UIColor.systemBlue]
-    ))
-    text.append(NSAttributedString(
-        string: " 🎉 也不会把整行撑塌或贴底。",
-        attributes: [.font: UIFont.systemFont(ofSize: 15)]
-    ))
+    label.fixedLineHeight = 26   // 每行都是 26 点；设回 0 恢复自然行高
+    label.textVerticalAlignment = alignment   // .top / .center / .bottom
     label.attributedText = text
     return label
 }
+```
 
-func makeAutoShrinkSingleLineLabel() -> TextForgeLabel {
+**Objective-C**
+
+```objc
+static TextForgeLabel *MakeFixedLineHeightLabel(UIImage *badge, TextForgeVerticalAlignment alignment) {
+    UIFont *font = [UIFont systemFontOfSize:15];
+    NSDictionary *attributes = @{ NSFontAttributeName: font };
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:@"第一行文字\n第二行 " attributes:attributes];
+    [text appendAttributedString:[TextForgeAttachment image:badge size:CGSizeMake(34, 24) font:font
+                                                  alignment:TextForgeVerticalAlignmentCenter]];
+    [text appendAttributedString:[[NSAttributedString alloc] initWithString:@" 图标\n第三行文字" attributes:attributes]];
+
+    TextForgeLabel *label = [[TextForgeLabel alloc] init];
+    label.numberOfLines = 0;
+    label.fixedLineHeight = 26;   // 每行都是 26 点；设回 0 恢复自然行高
+    label.textVerticalAlignment = alignment;
+    label.attributedText = text;
+    return label;
+}
+```
+
+</details>
+
+- 标签**比内容更高**时，才看得出顶对齐和底对齐的区别。动态字号变大时，行高和附件也要留出空间，避免裁字。
+- 直接用 `TextForgeContainer` 排版时也可以设置 `fixedLineHeight`；总高度包含上下内边距。
+- 从 YYText 迁移：用 `YYTextLinePositionModifier` 把每行排在 `字号 × 倍数` 间距上的写法，对应 `fixedLineHeight = font.pointSize * 倍数`。
+
+### 1.3 自动缩字
+
+文字放不下时等比缩小字号，单行和多行都生效。
+
+<img src="docs/images/1.3-shrink.png" width="375" alt="未开启时末尾截断；开启后单行和两行的标题都缩小到完整显示">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
+
+```swift
+@MainActor
+func makeShrinkingTitleLabel() -> TextForgeLabel {
     let label = TextForgeLabel()
-    label.numberOfLines = 1
     label.font = .boldSystemFont(ofSize: 18)
+    label.numberOfLines = 1   // 多行同样生效：限定的行数或高度内放不下全文时等比缩小
     label.adjustsFontSizeToFitWidth = true
     label.minimumScaleFactor = 0.55
-    label.textVerticalAlignment = .center
-    label.text = "很长的标题会自动按比例缩小字号以完整展示在同一行内"
+    label.text = "很长的标题会自动缩小字号，完整显示在同一行里"
     return label
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-static TextForgeLabel *MakeFixedLineHeightLabel(void) {
+static TextForgeLabel *MakeShrinkingTitleLabel(void) {
     TextForgeLabel *label = [[TextForgeLabel alloc] init];
-    label.numberOfLines = 0;
-    label.fixedLineHeight = 26.0;
-    label.textVerticalAlignment = TextForgeVerticalAlignmentTop;
-    label.contentInsets = UIEdgeInsetsMake(10, 12, 10, 12);
-
-    NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
-        initWithString:@"26pt 固定行高混排："
-            attributes:@{ NSFontAttributeName: [UIFont systemFontOfSize:15] }];
-    [text appendAttributedString:[[NSAttributedString alloc]
-        initWithString:@"22pt 大号标题"
-            attributes:@{ NSFontAttributeName: [UIFont boldSystemFontOfSize:22],
-                          NSForegroundColorAttributeName: UIColor.systemBlueColor }]];
-    [text appendAttributedString:[[NSAttributedString alloc]
-        initWithString:@" 🎉 也不会把整行撑塌或贴底。"
-            attributes:@{ NSFontAttributeName: [UIFont systemFontOfSize:15] }]];
-    label.attributedText = text;
-    return label;
-}
-
-static TextForgeLabel *MakeAutoShrinkSingleLineLabel(void) {
-    TextForgeLabel *label = [[TextForgeLabel alloc] init];
-    label.numberOfLines = 1;
     label.font = [UIFont boldSystemFontOfSize:18];
+    label.numberOfLines = 1;   // 多行同样生效：限定的行数或高度内放不下全文时等比缩小
     label.adjustsFontSizeToFitWidth = YES;
     label.minimumScaleFactor = 0.55;
-    label.textVerticalAlignment = TextForgeVerticalAlignmentCenter;
-    label.text = @"很长的标题会自动按比例缩小字号以完整展示在同一行内";
+    label.text = @"很长的标题会自动缩小字号，完整显示在同一行里";
     return label;
 }
 ```
 
-![基础内边距、固定行高与单行自动缩字实机截图](docs/images/01-spacing-and-line-height.png)
+</details>
 
-- **注意事项**：
-  - `fixedLineHeight` 在 `TextForgeLabel` 与 `TextForgeContainer` 上均设为 `> 0` 时生效，设为 `0` 恢复自然行高。
-  - 自动缩字在 `adjustsFontSizeToFitWidth == true` 且 `minimumScaleFactor < 1` 时生效。单行按宽度缩小；多行（`1.0.8` 起）在限定的行数或高度内放不下全文时等比缩小，缩到 `minimumScaleFactor` 仍放不下就停在该比例并截断。
-  - 多行缩字与系统 `UILabel` 一样只发生在按实际边界绘制时：`sizeThatFits(_:)` 和 `intrinsicContentSize` 返回的是未缩小的尺寸。
-  - 从 YYText 迁移：用 `YYTextLinePositionModifier` 把每行排在固定间距上的写法（行距取 `字号 × 倍数`），对应 `fixedLineHeight = font.pointSize * 倍数`，`TextForgeLabel` 和 `TextForgeContainer` 上都可以设，总高即 `行数 × fixedLineHeight` 加内边距。区别是 `fixedLineHeight` 把文字在行内上下居中，不需要再手写升部比例。
+- 缩到 `minimumScaleFactor` 仍放不下时停在该比例并截断。
+- 多行缩字（`1.0.8` 起）只发生在按实际边界绘制时，`sizeThatFits(_:)` 和 `intrinsicContentSize` 返回未缩小的尺寸，与 `UILabel` 相同。
 
----
+### 1.4 与 UILabel 的一致性
 
-### 1.3 与系统 UILabel 的一致性
+普通文字沿用 `UILabel`。需要点击、选区或行间距时，TextForge 会改用自己的排版。下面对照两个常见场景：大小不同的价格和说明沿基线对齐；同一段大号中文标题，加点击回调后仍然等高。
 
-`TextForgeLabel` 对普通文本沿用系统 `UILabel` 绘制；用到间距、高亮、链接、附件、选区、点击回调等能力时改用自己的 TextKit 排版。两条路径的目标是同一段文字得到同样的尺寸和位置，这样给标题加一个链接或点击回调不会让列表行高跳动。以下行为在 `1.0.8` 起生效。
+<img src="docs/images/1.4-uilabel-parity.png" width="375" alt="系统标签与带高亮的 TextForgeLabel 首行基线对齐；24 点中文标题加点击回调前后等高">
 
-- **行高**：系统字体在 20pt 以上排纯中文行时，回退字体的度量比请求字体矮，TextKit 排出的行比 `UILabel` 矮约六分之一，同一段落里纯中文行和含拉丁字符的行也不等高。TextForge 把这样的行补回请求字体的升部和降部，行高、基线与 `UILabel` 一致；`lineHeightMultiple`、`minimumLineHeight`、`maximumLineHeight` 照常生效。回退字体更高的行（如泰文、天城文）保持 TextKit 的结果，不压低。
-- **基线约束**：`firstBaselineAnchor`、`lastBaselineAnchor` 以及基线对齐的 `UIStackView` 在自定义排版下与系统路径一致，`contentInsets` 和 `fixedLineHeight` 计入其中。和 `UILabel` 一样，首行基线按文字贴顶计算、末行基线按文字贴底计算，标签被拉得比内容高时两者都不随垂直居中移动。
-- **行数与截断**：`.byCharWrapping` 同样遵守 `numberOfLines`；以换行符结尾的文本在行数刚好用完时不再多占一个空行；固定高度的不限行标签在末行放不下时不显示该行，与 `UILabel` 显示的行数相同。
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
 
-仍然存在的差异：
-
-| 场景 | 表现 | 处理建议 |
-| :--- | :--- | :--- |
-| 中文标点密集的段落 | `UILabel` 折行时会挤压标点，TextKit 不会，少数宽度下每行容纳的字数不同，偶尔多出或少一行 | 同一列表里的同类标签统一走一条路径；需要与屏幕逐字一致的 `isTruncated`、`characterIndex(at:)` 查询时让标签走自定义排版，例如开启 `isSelectable` |
-| 显式赋值 `textLayout` 的标签 | 基线锚点落在标签顶边 | 用 `displayedTextLayout?.lines` 里的 `baseline` 自行建立约束 |
-| 多行标签的 `contentInsets` 上下不等 | 基线锚点偏移 `(top - bottom) / 2`，系统路径相同 | 上下内边距取相同值，或改用外层容器留白 |
-| 多行标签设置了标签级 `paragraphSpacing` | 基线锚点偏移段距总和的一半 | 把段距写进富文本的段落样式 |
-| 泰文、天城文、阿拉伯文等高脚本 | 自定义排版的行比 `UILabel` 高 | 无需处理，文字不会被裁切 |
-
----
-
-## 阶段二：图文混排与行内标签
-
-当卡片里需要在文字流中穿插图标、真实可交互按钮，或者把「置顶」「精选」渲染成不破坏字符串下标的圆角胶囊标签时，这一组能力可以开箱完成。
-
-### 2.1 图片附件与内容模式裁切
-
-- **解决什么问题**：系统 `NSTextAttachment` 默认直接拉伸或按原图尺寸排版，容易失真且难以对齐文字中心线；`TextForgeAttachment.image` 支持 `.scaleToFill`、`.scaleAspectFit`、`.scaleAspectFill`、`.center` 裁切绘制，并按给定字体基线对齐顶部 / 中心 / 底部。
-
-#### Swift
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
+@MainActor
+func makePriceRow() -> UIStackView {
+    let price = UILabel()
+    price.font = .boldSystemFont(ofSize: 28)
+    price.text = "¥128"
 
+    let detail = TextForgeLabel()
+    detail.font = .systemFont(ofSize: 13)
+    detail.textColor = .secondaryLabel
+    let raw = "已优惠 ¥20 查看明细"
+    let text = NSMutableAttributedString(string: raw)
+    TextForgeHighlight(color: .systemBlue, backgroundColor: nil)
+        .apply(to: text, range: (raw as NSString).range(of: "查看明细"))
+    detail.attributedText = text   // 带高亮，改用 TextForge 自己的排版
+    detail.highlightTapAction = { _, _, _, _ in print("查看明细") }
+
+    let row = UIStackView(arrangedSubviews: [price, detail])
+    row.alignment = .firstBaseline   // 与系统标签按首行基线对齐
+    row.spacing = 8
+    return row
+}
+```
+
+**Objective-C**
+
+```objc
+static UIStackView *MakePriceRow(void) {
+    UILabel *price = [[UILabel alloc] init];
+    price.font = [UIFont boldSystemFontOfSize:28];
+    price.text = @"¥128";
+
+    TextForgeLabel *detail = [[TextForgeLabel alloc] init];
+    detail.font = [UIFont systemFontOfSize:13];
+    detail.textColor = UIColor.secondaryLabelColor;
+    NSString *raw = @"已优惠 ¥20 查看明细";
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:raw];
+    TextForgeHighlight *highlight = [[TextForgeHighlight alloc] initWithColor:UIColor.systemBlueColor backgroundColor:nil];
+    [highlight applyTo:text range:[raw rangeOfString:@"查看明细"]];
+    detail.attributedText = text;   // 带高亮，改用 TextForge 自己的排版
+    detail.highlightTapAction = ^(UIView *view, NSAttributedString *attributedText, NSRange range, CGRect rect) {
+        NSLog(@"查看明细");
+    };
+
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[price, detail]];
+    row.alignment = UIStackViewAlignmentFirstBaseline;   // 与系统标签按首行基线对齐
+    row.spacing = 8;
+    return row;
+}
+```
+
+</details>
+
+**从 1.0.8 起**
+
+- **行高**：例如图中的 24 点系统字体纯中文标题，带交互和不带交互的两条路径测得等高；段落样式里的行高设置仍然生效。不要把图里的结果当成任意字体、语言和内容都像素一致的保证。
+- **基线**：`firstBaselineAnchor`、`lastBaselineAnchor` 和基线对齐的 `UIStackView` 与系统路径一致，`contentInsets`、`fixedLineHeight` 计入其中。
+- **行数**：`.byCharWrapping` 遵守 `numberOfLines`；以换行符结尾的文本在行数用完时不多占一个空行。
+
+**哪些情况不会和 `UILabel` 完全一样？**
+
+- **中文标点密集**：系统会挤压行尾标点，自定义排版不会。同一列表里要稳定比较尺寸，可以让所有同类标签使用同一种排版路径。
+- **自行传入 `textLayout`**：基线锚点落在标签顶边。需要精确对齐时，用布局中每行的 `baseline`。
+- **多行标签有上下不等的内边距或标签级段距**：可能偏移基线。优先使用对称内边距，把段距写到富文本的段落样式里。
+- **泰文、天城文、阿拉伯文**：自定义排版的行可能更高。不要为追求等高而把文字裁掉。
+
+支持动态字号时，用 `UIFont.preferredFont(forTextStyle:)`（Objective-C：`preferredFontForTextStyle:`）。若富文本的每个字有自己的字体，字号变化时重新生成富文本，并刷新测高或缓存；只设置标签的 `adjustsFontForContentSizeCategory` 不会替换这些字体。
+
+---
+
+## 2. 图文混排与行内标签
+
+### 2.1 图片附件
+
+把图片放进指定尺寸的槽，随文字一起排版。图片按内容模式绘制，超出槽的部分裁掉；槽按给定字体与文字垂直对齐。
+
+<img src="docs/images/2.1-image-attachment.png" width="375" alt="一张 48×24 的图片按四种内容模式放进 28×28 的槽">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
+
+```swift
 @MainActor
 func makeImageAttachmentText(icon: UIImage, font: UIFont) -> NSAttributedString {
+    let modes: [(String, UIView.ContentMode)] = [
+        ("center", .center), ("scaleAspectFit", .scaleAspectFit),
+        ("scaleAspectFill", .scaleAspectFill), ("scaleToFill", .scaleToFill),
+    ]
     let text = NSMutableAttributedString()
-    text.append(TextForgeAttachment.image(
-        icon,
-        contentMode: .scaleAspectFill,
-        size: CGSize(width: 24, height: 18),
-        font: font,
-        alignment: .center
-    ))
-    text.append(NSAttributedString(string: " 保持 24×18 槽位中心对齐与高分屏清晰度", attributes: [.font: font]))
+    for (index, (name, mode)) in modes.enumerated() {
+        // 图片按内容模式画进 28×28 的槽，超出的部分裁掉；槽与文字垂直居中对齐
+        text.append(TextForgeAttachment.image(
+            icon, contentMode: mode, size: CGSize(width: 28, height: 28), font: font, alignment: .center
+        ))
+        text.append(NSAttributedString(string: " " + name + (index < modes.count - 1 ? "\n" : ""), attributes: [.font: font]))
+    }
     return text
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
 static NSAttributedString *MakeImageAttachmentText(UIImage *icon, UIFont *font) {
+    NSArray<NSString *> *names = @[@"center", @"scaleAspectFit", @"scaleAspectFill", @"scaleToFill"];
+    UIViewContentMode modes[] = { UIViewContentModeCenter, UIViewContentModeScaleAspectFit,
+                                  UIViewContentModeScaleAspectFill, UIViewContentModeScaleToFill };
     NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
-    [text appendAttributedString:[TextForgeAttachment image:icon
-                                                contentMode:UIViewContentModeScaleAspectFill
-                                                       size:CGSizeMake(24, 18)
-                                                       font:font
-                                                  alignment:TextForgeVerticalAlignmentCenter]];
-    [text appendAttributedString:[[NSAttributedString alloc]
-        initWithString:@" 保持 24×18 槽位中心对齐与高分屏清晰度"
-            attributes:@{ NSFontAttributeName: font }]];
+    for (NSUInteger index = 0; index < names.count; index++) {
+        // 图片按内容模式画进 28×28 的槽，超出的部分裁掉；槽与文字垂直居中对齐
+        [text appendAttributedString:[TextForgeAttachment image:icon contentMode:modes[index] size:CGSizeMake(28, 28)
+                                                           font:font alignment:TextForgeVerticalAlignmentCenter]];
+        NSString *suffix = index < names.count - 1 ? @"\n" : @"";
+        NSString *label = [NSString stringWithFormat:@" %@%@", names[index], suffix];
+        [text appendAttributedString:[[NSAttributedString alloc] initWithString:label attributes:@{ NSFontAttributeName: font }]];
+    }
     return text;
 }
 ```
 
-- **注意事项**：除 `scaleToFill`、`scaleAspectFit`、`scaleAspectFill`、`center` 外，其它 `UIView.ContentMode` 统一按 `center` 处理；槽位内绘制会自动选取当前屏幕及图片最高倍率。
+</details>
 
----
+- `alignment` 可取 `.top`、`.center`、`.bottom`，分别与字体的顶部、中线、底部对齐。
+- 四种之外的内容模式按 `.center` 处理。不传 `contentMode` 的 `image(_:size:font:alignment:)` 等同于 `.center`。
 
-### 2.2 行内嵌入式视图与惰性加载
+### 2.2 视图附件
 
-- **解决什么问题**：某些富文本节点不只是静态图标，而是行内可点击的真按钮、动画图标或复选控件，同时长文本里滚出视口外的控件不希望提前分配；`TextForgeAttachment.view` 支持立即传入已有 `UIView`，也支持通过 `provider` 在进入标签可见区域时再按需创建。
+把按钮这类真实的视图放进文字流。可以传入已有的视图，也可以只给尺寸和创建闭包，等附件滚进标签的可见区域时再创建。
 
-#### Swift
+<img src="docs/images/2.2-view-attachment.png" width="375" alt="文字中间是一个关注按钮，后面跟着 NEW 徽章">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
 @MainActor
 func makeViewAttachmentText(followButton: UIButton, font: UIFont) -> NSAttributedString {
     let text = NSMutableAttributedString(string: "推荐作者 ", attributes: [.font: font])
-
-    // 方式 1：直接嵌入已创建的 UIView
-    text.append(TextForgeAttachment.view(
-        followButton,
-        size: CGSize(width: 58, height: 22),
-        font: font,
-        alignment: .center
-    ))
-
-    text.append(NSAttributedString(string: " 或惰性按视口实例化 ", attributes: [.font: font]))
-
-    // 方式 2：仅当附件滚入标签可见视口时在主线程调用 provider
-    text.append(TextForgeAttachment.view(
-        size: CGSize(width: 44, height: 20),
-        font: font,
-        alignment: .center
-    ) {
+    // 已有的视图：随标签挂载到对应位置
+    text.append(TextForgeAttachment.view(followButton, size: CGSize(width: 58, height: 24), font: font, alignment: .center))
+    text.append(NSAttributedString(string: " 新作品 ", attributes: [.font: font]))
+    // 惰性创建：附件进入标签可见区域时才调用 provider
+    text.append(TextForgeAttachment.view(size: CGSize(width: 40, height: 18), font: font, alignment: .center) {
         let badge = UILabel()
         badge.text = "NEW"
         badge.font = .boldSystemFont(ofSize: 11)
@@ -377,30 +404,19 @@ func makeViewAttachmentText(followButton: UIButton, font: UIFont) -> NSAttribute
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
 static NSAttributedString *MakeViewAttachmentText(UIButton *followButton, UIFont *font) {
-    NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
-        initWithString:@"推荐作者 "
-            attributes:@{ NSFontAttributeName: font }];
-
-    [text appendAttributedString:[TextForgeAttachment view:followButton
-                                                      size:CGSizeMake(58, 22)
-                                                      font:font
+    NSDictionary *attributes = @{ NSFontAttributeName: font };
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:@"推荐作者 " attributes:attributes];
+    // 已有的视图：随标签挂载到对应位置
+    [text appendAttributedString:[TextForgeAttachment view:followButton size:CGSizeMake(58, 24) font:font
                                                  alignment:TextForgeVerticalAlignmentCenter]];
-
-    [text appendAttributedString:[[NSAttributedString alloc]
-        initWithString:@" 或惰性按视口实例化 "
-            attributes:@{ NSFontAttributeName: font }]];
-
-    [text appendAttributedString:[TextForgeAttachment viewWithSize:CGSizeMake(44, 20)
-                                                              font:font
-                                                         alignment:TextForgeVerticalAlignmentCenter
-                                                          provider:^UIView *{
+    [text appendAttributedString:[[NSAttributedString alloc] initWithString:@" 新作品 " attributes:attributes]];
+    // 惰性创建：附件进入标签可见区域时才调用 provider
+    [text appendAttributedString:[TextForgeAttachment viewWithSize:CGSizeMake(40, 18) font:font
+                                                         alignment:TextForgeVerticalAlignmentCenter provider:^UIView *{
         UILabel *badge = [[UILabel alloc] init];
         badge.text = @"NEW";
         badge.font = [UIFont boldSystemFontOfSize:11];
@@ -415,715 +431,786 @@ static NSAttributedString *MakeViewAttachmentText(UIButton *followButton, UIFont
 }
 ```
 
-- **注意事项**：
-  - 立即绑定的单个 `UIView` 同一时刻由当前显示的 `TextForgeLabel` 持有；滚出或迁移复用请优先使用 `provider` 惰性创建。
-  - 若富文本含实时 `UIView` 或惰性 `provider`，后台排版与列表缓存会自动安全回退或按条目保留状态，切勿在不同数据条目间共享同一个 `UIView` 实例。
+</details>
 
----
+- 给 `followButton` 像普通按钮一样添加点击动作。多个标签不能共享一个按钮实例；可以共享创建按钮的代码。
+- 用 `provider` 时，第一次滚到可见区域才创建视图。滚出视口会卸载，滚回来会挂上已创建的视图。可在[信息流](docs/recipes.md#1-信息流滚动复用与展开)里点第三条的「详情」。
+- 含视图附件的文本交给后台预排版时，会退回主线程排版。
 
-### 2.3 附件复制与朗读替代文本
+### 2.3 附件的复制与朗读文本
 
-- **解决什么问题**：图文混排内容被用户全选复制到剪切板或由 VoiceOver 朗读时，默认附件位置会变成无意义的 `\u{FFFC}`；`withTextAlternatives` 允许为附件单独指定复制纯文本和无障碍读屏文案。
+附件在字符串里只是一个占位符。给它配上替代文字后，用户复制得到的是这段文字，VoiceOver 朗读的也是它。
 
-#### Swift
+<img src="docs/images/2.3-attachment-text.png" width="375" alt="带认证徽章的标题，下面是复制和朗读时实际得到的文字">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
 @MainActor
-func makeAccessibleAttachmentText(icon: UIImage, font: UIFont) -> NSAttributedString {
-    let rawBadge = TextForgeAttachment.image(
-        icon,
-        size: CGSize(width: 18, height: 18),
-        font: font,
-        alignment: .center
+func makeBadgeText(icon: UIImage, font: UIFont) -> NSAttributedString {
+    let image = TextForgeAttachment.image(
+        icon, contentMode: .scaleAspectFit, size: CGSize(width: 18, height: 18), font: font, alignment: .center
     )
-    let badge = TextForgeAttachment.withTextAlternatives(
-        rawBadge,
-        copyText: "[官方认证]",
-        accessibilityText: "官方认证徽章"
-    )
-
     let text = NSMutableAttributedString()
-    text.append(badge)
+    text.append(TextForgeAttachment.withTextAlternatives(image, copyText: "[官方认证]", accessibilityText: "官方认证徽章"))
     text.append(NSAttributedString(string: " 产品发布公告", attributes: [.font: font]))
-
-    // 任意时刻可提取整段纯文本用于分享或埋点上报：
-    let plainCopy = TextForgeAttachment.copyText(for: text) // "[官方认证] 产品发布公告"
-    let spoken = TextForgeAttachment.accessibilityText(for: text) // "官方认证徽章 产品发布公告"
-    _ = (plainCopy, spoken)
     return text
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-static NSAttributedString *MakeAccessibleAttachmentText(UIImage *icon, UIFont *font) {
-    NSAttributedString *rawBadge = [TextForgeAttachment image:icon
-                                                         size:CGSizeMake(18, 18)
-                                                         font:font
-                                                    alignment:TextForgeVerticalAlignmentCenter];
-    NSAttributedString *badge = [TextForgeAttachment attachmentString:rawBadge
-                                                             copyText:@"[官方认证]"
-                                                    accessibilityText:@"官方认证徽章"];
-
+static NSAttributedString *MakeBadgeText(UIImage *icon, UIFont *font) {
+    NSAttributedString *image = [TextForgeAttachment image:icon contentMode:UIViewContentModeScaleAspectFit
+                                                      size:CGSizeMake(18, 18) font:font
+                                                 alignment:TextForgeVerticalAlignmentCenter];
     NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
-    [text appendAttributedString:badge];
-    [text appendAttributedString:[[NSAttributedString alloc]
-        initWithString:@" 产品发布公告"
-            attributes:@{ NSFontAttributeName: font }]];
-
-    NSString *plainCopy = [TextForgeAttachment copyTextForAttributedString:text];
-    NSString *spoken = [TextForgeAttachment accessibilityTextForAttributedString:text];
-    (void)plainCopy;
-    (void)spoken;
+    [text appendAttributedString:[TextForgeAttachment attachmentString:image copyText:@"[官方认证]"
+                                                     accessibilityText:@"官方认证徽章"]];
+    [text appendAttributedString:[[NSAttributedString alloc] initWithString:@" 产品发布公告"
+                                                                 attributes:@{ NSFontAttributeName: font }]];
     return text;
 }
 ```
 
-- **注意事项**：`TextForgeLabel` 复制与 `TextForgeTextView.accessibilityValue` 会自动读取这些替代文案。
+</details>
 
----
+- 标签的复制和朗读会采用替代文字。输入框在选区含替代文案时接管纯文本复制，其余情况沿用系统行为（含安全输入）。
+- `accessibilityText` 是 `nil` 时先用 `copyText`；空串表示不朗读。HTML 图片还能回退到 `alt`。都没有时，从导出的纯文本中略去该附件。
+- 需要自己取文本时用 `TextForgeAttachment.copyText(for:)` 和 `accessibilityText(for:)`，图里下面两行就是它们的返回值。
 
-### 2.4 行内圆角标签与双向间距
+### 2.4 行内圆角标签
 
-- **解决什么问题**：把正文中的「置顶」「精选」变成圆角填充+描边胶囊时，传统做法往字符串里塞空格会污染复制结果、破坏后端下发下标，在双向混排（如 `ABC אבגד DEF`）边界还容易错位。`TextForgeBackground` 的 `horizontalMargin` 仅在渲染层与双向边界自动保留水平间隔，不增加字符长度。
+给一段文字加圆角底色或描边，做成「置顶」「精选」这样的行内标签。不往字符串里加空格，字符下标不变。
 
-#### Swift
+<img src="docs/images/2.4-pill.png" width="375" alt="置顶两个字带蓝色描边和底色，后面一个希伯来文单词带紫色底色">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
-func makePillAttributedText() -> NSAttributedString {
+@MainActor
+func configurePillLabel(_ label: TextForgeLabel) {
     let text = NSMutableAttributedString(
-        string: "置顶精选 ABC אבגד DEF",
-        attributes: [.font: UIFont.systemFont(ofSize: 15)]
+        string: "置顶精选 ABC אבגד DEF", attributes: [.font: UIFont.systemFont(ofSize: 15)]
     )
+    let pill = TextForgeBackground(fillColor: UIColor.systemBlue.withAlphaComponent(0.12), cornerRadius: 5)
+    pill.strokeColor = .systemBlue
+    pill.strokeWidth = 1
+    pill.insets = UIEdgeInsets(top: -1, left: -5, bottom: -1, right: -5)   // 负值向外扩
+    // horizontalMargin 给标签两侧留出间距，不往字符串里加空格，下标不变
+    pill.apply(to: text, range: NSRange(location: 0, length: 2), horizontalMargin: 6)
 
-    let topTag = TextForgeBackground(fillColor: UIColor.systemBlue.withAlphaComponent(0.12), cornerRadius: 5)
-    topTag.strokeColor = .systemBlue
-    topTag.strokeWidth = 1
-    topTag.insets = UIEdgeInsets(top: 1, left: 5, bottom: 1, right: 5)
-    // horizontalMargin 自动在相邻文字边界留出 6pt 外边距，不改 UTF-16 下标
-    topTag.apply(to: text, range: NSRange(location: 0, length: 2), horizontalMargin: 6)
-
-    let rtlWord = TextForgeBackground(fillColor: UIColor.systemPurple.withAlphaComponent(0.12), cornerRadius: 4)
-    rtlWord.insets = UIEdgeInsets(top: 1, left: 4, bottom: 1, right: 4)
-    rtlWord.apply(to: text, range: NSRange(location: 9, length: 4), horizontalMargin: 4)
-    return text
-}
-```
-
-#### Objective-C
-
-```objc
-@import UIKit;
-@import TextForge;
-
-static NSAttributedString *MakePillAttributedText(void) {
-    NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
-        initWithString:@"置顶精选 ABC אבגד DEF"
-            attributes:@{ NSFontAttributeName: [UIFont systemFontOfSize:15] }];
-
-    TextForgeBackground *topTag = [[TextForgeBackground alloc]
-        initWithFillColor:[UIColor.systemBlueColor colorWithAlphaComponent:0.12]
-             cornerRadius:5];
-    topTag.strokeColor = UIColor.systemBlueColor;
-    topTag.strokeWidth = 1.0;
-    topTag.insets = UIEdgeInsetsMake(1, 5, 1, 5);
-    [topTag applyTo:text range:NSMakeRange(0, 2) horizontalMargin:6.0];
-
-    TextForgeBackground *rtlWord = [[TextForgeBackground alloc]
-        initWithFillColor:[UIColor.systemPurpleColor colorWithAlphaComponent:0.12]
-             cornerRadius:4];
-    rtlWord.insets = UIEdgeInsetsMake(1, 4, 1, 4);
-    [rtlWord applyTo:text range:NSMakeRange(9, 4) horizontalMargin:4.0];
-    return text;
-}
-```
-
-![行内圆角标签、双向字距与图文/视图附件混排实机截图](docs/images/02-pill-and-attachments.png)
-
-- **注意事项**：
-  - `insets` 控制背景/边框相对字形本身的上下左右扩展；`horizontalMargin` 控制背景外沿与前后相邻非同背景字形之间的隔离距离。
-  - 若需要描边，`strokeWidth` 与 `strokeColor` 须同时设置。
-
----
-
-## 阶段三：交互与选区
-
-在可视化富文本上补全点击、长按按压反馈、微链接热区扩增、按词/拖选高亮手柄、系统复制菜单与 VoiceOver 无障碍自定义动作。
-
-### 3.1 局部高亮点击与热区扩大
-
-- **解决什么问题**：新闻摘要、协议条款里的短链接区域很小，手指容易点空；并且点击时常需要背景高亮、文字变色以及按压圆角，外加区分普通区域点击与具体片段回调。
-
-#### Swift
-
-```swift
-import UIKit
-import TextForge
-
-func configureInteractiveHighlight(on label: TextForgeLabel) {
-    let raw = "请阅读 《用户协议》 后继续操作"
-    let text = NSMutableAttributedString(string: raw, attributes: [
-        .font: UIFont.systemFont(ofSize: 15),
-        .foregroundColor: UIColor.label
-    ])
-    let range = (raw as NSString).range(of: "《用户协议》")
-
-    let highlight = TextForgeHighlight(
-        color: .systemBlue,
-        backgroundColor: UIColor.systemBlue.withAlphaComponent(0.18)
-    )
-    highlight.highlightedTextColor = .systemIndigo
-    highlight.cornerRadius = 5
-    highlight.backgroundInsets = UIEdgeInsets(top: -2, left: -3, bottom: -2, right: -3)
-    highlight.userInfo = ["route": "terms"]
-    highlight.tapAction = { _, attrText, hitRange, _ in
-        print("点击协议：", attrText.attributedSubstring(from: hitRange).string)
-    }
-    highlight.apply(to: text, range: range)
+    let word = TextForgeBackground(fillColor: UIColor.systemPurple.withAlphaComponent(0.15), cornerRadius: 4)
+    word.insets = UIEdgeInsets(top: -1, left: -4, bottom: -1, right: -4)
+    word.apply(to: text, range: NSRange(location: 9, length: 4), horizontalMargin: 4)   // 从右到左的希伯来文
 
     label.attributedText = text
-    // 将链接附近可响应点击的热区向四周扩宽 10pt（含贴边窄按钮场景）
-    label.highlightTouchExtensionRadius = 10
-    label.highlightLongPressAction = { _, attrText, hitRange, rect in
-        print("长按高亮：", attrText.attributedSubstring(from: hitRange).string, rect)
-    }
-    label.textTapAction = { _, _, _, _ in
-        print("点击了非高亮区域")
-    }
+    // 行首的标签向左扩出 5 点，给控件留出内边距，否则会被控件边界裁掉
+    label.contentInsets = UIEdgeInsets(top: 2, left: 6, bottom: 2, right: 6)
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-static void ConfigureInteractiveHighlight(TextForgeLabel *label) {
-    NSString *raw = @"请阅读 《用户协议》 后继续操作";
+static void ConfigurePillLabel(TextForgeLabel *label) {
     NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
-        initWithString:raw
-            attributes:@{ NSFontAttributeName: [UIFont systemFontOfSize:15],
-                          NSForegroundColorAttributeName: UIColor.labelColor }];
-    NSRange range = [raw rangeOfString:@"《用户协议》"];
+        initWithString:@"置顶精选 ABC אבגד DEF" attributes:@{ NSFontAttributeName: [UIFont systemFontOfSize:15] }];
+    TextForgeBackground *pill = [[TextForgeBackground alloc]
+        initWithFillColor:[UIColor.systemBlueColor colorWithAlphaComponent:0.12] cornerRadius:5];
+    pill.strokeColor = UIColor.systemBlueColor;
+    pill.strokeWidth = 1;
+    pill.insets = UIEdgeInsetsMake(-1, -5, -1, -5);   // 负值向外扩
+    // horizontalMargin 给标签两侧留出间距，不往字符串里加空格，下标不变
+    [pill applyTo:text range:NSMakeRange(0, 2) horizontalMargin:6];
 
-    TextForgeHighlight *highlight = [[TextForgeHighlight alloc]
-        initWithColor:UIColor.systemBlueColor
-      backgroundColor:[UIColor.systemBlueColor colorWithAlphaComponent:0.18]];
-    highlight.highlightedTextColor = UIColor.systemIndigoColor;
-    highlight.cornerRadius = 5;
-    highlight.backgroundInsets = UIEdgeInsetsMake(-2, -3, -2, -3);
-    highlight.userInfo = @{ @"route": @"terms" };
-    highlight.tapAction = ^(UIView *container, NSAttributedString *attrText, NSRange hitRange, CGRect rect) {
-        NSLog(@"点击协议：%@", [attrText attributedSubstringFromRange:hitRange].string);
-    };
-    [highlight applyTo:text range:range];
+    TextForgeBackground *word = [[TextForgeBackground alloc]
+        initWithFillColor:[UIColor.systemPurpleColor colorWithAlphaComponent:0.15] cornerRadius:4];
+    word.insets = UIEdgeInsetsMake(-1, -4, -1, -4);
+    [word applyTo:text range:NSMakeRange(9, 4) horizontalMargin:4];   // 从右到左的希伯来文
 
     label.attributedText = text;
-    label.highlightTouchExtensionRadius = 10.0;
-    label.highlightLongPressAction = ^(UIView *container, NSAttributedString *attrText, NSRange hitRange, CGRect rect) {
-        NSLog(@"长按高亮：%@", [attrText attributedSubstringFromRange:hitRange].string);
-    };
-    label.textTapAction = ^(UIView *container, NSAttributedString *attrText, NSRange hitRange, CGRect rect) {
-        NSLog(@"点击了非高亮区域");
-    };
+    // 行首的标签向左扩出 5 点，给控件留出内边距，否则会被控件边界裁掉
+    label.contentInsets = UIEdgeInsetsMake(2, 6, 2, 6);
 }
 ```
 
-- **注意事项**：
-  - 优先派发命中的 `highlight.tapAction`（若为 `nil` 则走标签统一的 `highlightTapAction`），否则当落点命中文本外沿或普通文字时走 `textTapAction`。
-  - 系统 `.link` 属性会自动使用 `linkTextAttributes` 渲染并同样被识别为高亮，同时暴露给 VoiceOver 的 `accessibilityCustomActions`。
-  - 可见且可点击的高亮和链接还会进入 VoiceOver 的「链接」转子（`1.0.8` 起）：用户可在转子里逐个跳转，焦点框落在链接自己的位置，双击等同点击。标签本身仍作为一个整体朗读，宿主设置的其他 `accessibilityCustomRotors` 保留。
+</details>
+
+- `insets` 是底色相对文字矩形的边距，负值向外扩、正值向内收。
+- 描边需要同时设置 `strokeColor` 和大于 0 的 `strokeWidth`。
+- 范围跨行时每行各画一段。
 
 ---
 
-### 3.2 自由拖选与系统复制菜单
+## 3. 交互与选区
 
-- **解决什么问题**：评论或动态文本常允许用户长按选词、拖动左右手柄自由扩选并弹出系统「拷贝」菜单；业务端也可能需要通过代码直接选中某词（如检索定位）或感知复制菜单的显隐状态。
+### 3.1 高亮点击与热区
 
-#### Swift
+给一段文字加上点击回调和按住时的反馈。链接很短时，把可点范围向四周扩大一些。
+
+<img src="docs/images/3.1-highlight.png" width="375" alt="上面是常态，虚线框内都算点中；下面是按住时高亮带底色并变色">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
+@MainActor
+func configureAgreementLabel(_ label: TextForgeLabel) {
+    let raw = "请阅读《用户协议》后继续"
+    let text = NSMutableAttributedString(string: raw, attributes: [.font: UIFont.systemFont(ofSize: 15)])
 
+    let highlight = TextForgeHighlight(color: .systemBlue, backgroundColor: UIColor.systemBlue.withAlphaComponent(0.18))
+    highlight.highlightedTextColor = .systemIndigo   // 按住时的文字颜色
+    highlight.cornerRadius = 5
+    highlight.backgroundInsets = UIEdgeInsets(top: -2, left: -3, bottom: -2, right: -3)
+    highlight.tapAction = { _, text, range, _ in
+        print("点击：", text.attributedSubstring(from: range).string)
+    }
+    highlight.apply(to: text, range: (raw as NSString).range(of: "《用户协议》"))
+
+    label.attributedText = text
+    label.highlightTouchExtensionRadius = 10   // 高亮四周 10 点以内都算点中
+}
+```
+
+**Objective-C**
+
+```objc
+static void ConfigureAgreementLabel(TextForgeLabel *label) {
+    NSString *raw = @"请阅读《用户协议》后继续";
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
+        initWithString:raw attributes:@{ NSFontAttributeName: [UIFont systemFontOfSize:15] }];
+
+    TextForgeHighlight *highlight = [[TextForgeHighlight alloc]
+        initWithColor:UIColor.systemBlueColor backgroundColor:[UIColor.systemBlueColor colorWithAlphaComponent:0.18]];
+    highlight.highlightedTextColor = UIColor.systemIndigoColor;   // 按住时的文字颜色
+    highlight.cornerRadius = 5;
+    highlight.backgroundInsets = UIEdgeInsetsMake(-2, -3, -2, -3);
+    highlight.tapAction = ^(UIView *view, NSAttributedString *attributedText, NSRange range, CGRect rect) {
+        NSLog(@"点击：%@", [attributedText attributedSubstringFromRange:range].string);
+    };
+    [highlight applyTo:text range:[raw rangeOfString:@"《用户协议》"]];
+
+    label.attributedText = text;
+    label.highlightTouchExtensionRadius = 10;   // 高亮四周 10 点以内都算点中
+}
+```
+
+</details>
+
+- 回调拿到标签、富文本、命中的 UTF-16 范围和标签内的矩形。点到截断标记时，返回的是**标记**的内容和范围。
+- 局部点击用 `tapAction`，长按用 `longPressAction`。没配局部回调时，才用标签的 `highlightTapAction` / `highlightLongPressAction`。整段文字的点击回调可以与局部点击回调同时触发，不要绑两次相同的动作。
+- `.link` 也可以命中，标签却不会自己打开网址。看 [6.1](#61-html-片段) 怎样把链接交给宿主处理。可见且能点击的链接会进入 VoiceOver 的「链接」转子。
+
+### 3.2 选区与复制
+
+长按正文按词选中，拖动两端的手柄调整范围，松手后弹出系统菜单。菜单里可以加自己的操作。
+
+<img src="docs/images/3.2-selection.png" width="375" alt="一段文字中间几个字被选中，两端带手柄">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
+
+```swift
+@MainActor
 func configureSelectableLabel(_ label: TextForgeLabel) {
     label.font = .systemFont(ofSize: 15)
     label.numberOfLines = 0
-    label.text = "支持长按按词选中、拖动手柄微调选区，以及弹出系统复制菜单。"
+    label.text = "长按正文按词选中，拖动两端的手柄调整范围，松手后弹出系统菜单。"
     label.isSelectable = true
-    label.allowsCopy = true
-    label.copyMenuVisibilityHandler = { visible in
-        print("复制菜单状态：", visible ? "已展示" : "已隐藏")
-    }
-}
-
-func programmaticSelect(_ label: TextForgeLabel) {
-    // 1) 按指定 UTF-16 范围选中并弹起手柄
-    label.selectText(in: NSRange(location: 4, length: 4))
-    // 2) 或者按触摸坐标按词选中：
-    // label.selectWord(at: CGPoint(x: 80, y: 20))
-    print("当前选中文案：", label.selectedText ?? "")
-    // 清空选区：label.clearSelection()
+    // 菜单里接在"拷贝""全选"之后的自定义项，iOS 16 起显示
+    label.selectionActions = [
+        TextForgeSelectionAction(title: "引用") { label, text, _ in
+            print("引用：", text)
+            label.clearSelection()
+        },
+    ]
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
 static void ConfigureSelectableLabel(TextForgeLabel *label) {
     label.font = [UIFont systemFontOfSize:15];
     label.numberOfLines = 0;
-    label.text = @"支持长按按词选中、拖动手柄微调选区，以及弹出系统复制菜单。";
+    label.text = @"长按正文按词选中，拖动两端的手柄调整范围，松手后弹出系统菜单。";
     label.isSelectable = YES;
-    label.allowsCopy = YES;
-    label.copyMenuVisibilityHandler = ^(BOOL visible) {
-        NSLog(@"复制菜单状态：%@", visible ? @"已展示" : @"已隐藏");
-    };
-}
-
-static void ProgrammaticSelect(TextForgeLabel *label) {
-    [label selectTextInRange:NSMakeRange(4, 4)];
-    NSLog(@"当前选中文案：%@", label.selectedText ?: @"");
-    // 按坐标选词：[label selectWordAtPoint:CGPointMake(80, 20)];
-    // 清空选区：[label clearSelection];
+    // 菜单里接在"拷贝""全选"之后的自定义项，iOS 16 起显示
+    label.selectionActions = @[
+        [[TextForgeSelectionAction alloc] initWithTitle:@"引用" handler:^(TextForgeLabel *source, NSString *text, NSRange range) {
+            NSLog(@"引用：%@", text);
+            [source clearSelection];
+        }],
+    ];
 }
 ```
 
-![高亮热区扩大、按压反馈与选区拖选手柄实机截图](docs/images/03-highlight-and-selection.png)
+</details>
 
-- **注意事项**：
-  - `allowsCopy` 独立控制是否响应整段长按拷贝；开启 `isSelectable = true` 后，即使未单独设置 `allowsCopy`，也可通过手柄选区弹出复制菜单。
-  - 若选中范围跨越了附件，复制内容自动使用 `withTextAlternatives` 指定的 `copyText`。
-
-以下选区能力在 `1.0.8` 起提供。
-
-```swift
-// 菜单里接在系统操作之后的自定义项（iOS 16 起显示）。回调拿到选区文案和原文 UTF-16 范围，选区保持不变。
-label.selectionActions = [
-    TextForgeSelectionAction(title: "引用") { label, text, range in
-        quote(text)
-        label.clearSelection()
-    }
-]
-// 标签外有按钮要读取 selectedText 时关掉点外清除，否则点按钮的同一下触摸会先清掉选区。
-label.clearsSelectionOnOutsideTap = false
-```
-
-```objc
-label.selectionActions = @[
-    [[TextForgeSelectionAction alloc] initWithTitle:@"引用" handler:^(TextForgeLabel *source, NSString *text, NSRange range) {
-        Quote(text);
-        [source clearSelection];
-    }]
-];
-label.clearsSelectionOnOutsideTap = NO;
-```
-
-  - 有选区时点到标签以外的地方会清除选区（`clearsSelectionOnOutsideTap` 默认开启）。标签只旁观这次点击，不拦截触摸，滚动列表不受影响。
-  - 选区没有占满时菜单提供「全选」，选中选区所在的整段连续可见正文；被省略号或「…全文」隐藏的部分不会被选中。
-  - 用 `frame` 或 `bounds` 改变标签尺寸都会清除选区。
-  - `selectionActions` 在 iOS 15 上不显示，系统的拷贝和全选仍然可用。
+- 用代码选择：标签有了尺寸之后调用 `selectText(in:)` 或 `selectWord(at:)`，图里的选区就是这样建立的。`selectedRange`、`selectedText` 读取当前选区，`clearSelection()` 清除。
+- **复制整段**：只开 `allowsCopy`，长按复制原文，连已截断的正文也保留。`copyMenuVisibilityHandler` 可观察菜单显示和收起。
+- **复制一部分**：开 `isSelectable`，拖手柄选可见文字；附件替换为 [2.3 的文案](#23-附件的复制与朗读文本)。中间截断时选区不能跨过省略号。
+- iOS 15 有系统复制菜单；自定义「引用」从 iOS 16 起出现。图中只展示手柄，在[文章页](docs/recipes.md#2-html-文章配图与取消)可长按试菜单。
+- 有选区时点到标签以外的地方会清除选区。标签外有按钮要读取 `selectedText` 时设 `clearsSelectionOnOutsideTap = false`。
+- 换文、改变尺寸或离开窗口时选区自动清除。全选、`selectionActions` 和点外清除从 `1.0.8` 起提供。
 
 ---
 
-## 阶段四：复杂排版
+## 4. 复杂排版
 
-用于解决截断展开、异形文字绕排、以及算高 / 逐行基线 / 搜索词边框等精准排版控制。
+### 4.1 截断与展开
 
-### 4.1 自定义截断展开标记
+内容超过行数上限时，末尾换成自己的标记，例如可以点击的「…展开全文」。
 
-- **解决什么问题**：系统 `UILabel` 的省略号只是一段静态字符；而实际 Feeds 流经常要求末行显示高对比的 `…展开全文` 按钮，点击后立即切换到完整正文，并能准确判断当前内容是否真的被截断。
+<img src="docs/images/4.1-truncation.png" width="375" alt="上面三行截断，末尾是蓝色的展开全文；下面是展开后的全部内容">
 
-#### Swift
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
+@MainActor
 func configureReadMoreLabel(_ label: TextForgeLabel, onExpand: @escaping () -> Void) {
+    label.font = .systemFont(ofSize: 15)
     label.numberOfLines = 3
     label.lineBreakMode = .byTruncatingTail
-    label.truncationToken = TextForgeContainer.readMoreToken(title: "…展开全文") { _, _, _, _ in
-        onExpand()
+    label.truncationToken = TextForgeContainer.readMoreToken(title: "…展开全文") { view, _, _, _ in
+        (view as? TextForgeLabel)?.numberOfLines = 0
+        onExpand()   // 通知容器更新高度；不必在闭包里持有 label
     }
-    label.text = "这是一段用于演示多行收起与展开的长文本内容，当超过三行高度时，末行末尾会自动替换为可点击的「…展开全文」标记。"
-
-    // 布局完成后可直接核查：
-    // label.isTruncated / label.showsTruncationToken / label.truncationTokenRect
+    label.text = "这是一段用来演示收起与展开的长文本。超过三行时，末行末尾换成可以点击的「…展开全文」，点击后把行数改为不限即可显示全部内容，标记也随之消失。"
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
 static void ConfigureReadMoreLabel(TextForgeLabel *label, dispatch_block_t onExpand) {
+    label.font = [UIFont systemFontOfSize:15];
     label.numberOfLines = 3;
     label.lineBreakMode = NSLineBreakByTruncatingTail;
     label.truncationToken = [TextForgeContainer readMoreTokenWithTitle:@"…展开全文"
-                                                                action:^(UIView *view, NSAttributedString *text, NSRange range, CGRect rect) {
-        if (onExpand) { onExpand(); }
+                                                                action:^(UIView *view, NSAttributedString *token, NSRange range, CGRect rect) {
+        ((TextForgeLabel *)view).numberOfLines = 0;
+        onExpand();   // 通知容器更新高度
     }];
-    label.text = @"这是一段用于演示多行收起与展开的长文本内容，当超过三行高度时，末行末尾会自动替换为可点击的「…展开全文」标记。";
+    label.text = @"这是一段用来演示收起与展开的长文本。超过三行时，末行末尾换成可以点击的「…展开全文」，点击后把行数改为不限即可显示全部内容，标记也随之消失。";
 }
 ```
 
-- **注意事项**：`truncationToken` 需配合 `numberOfLines > 0`（或 `TextForgeContainer.maximumNumberOfRows > 0`）及会产生尾部截断的 `lineBreakMode`（如 `.byTruncatingTail`）使用。
+</details>
 
----
+- 设 `numberOfLines = 0` 后，还要给标签足够的高度。列表中把展开状态存到条目上，并更新行高；否则滚动复用时可能丢掉状态。可试[会展开和收起的信息流](docs/recipes.md#1-信息流滚动复用与展开)。
+- 标记只在 `.byTruncatingTail` 且内容确实放不下时出现。`isTruncated`、`showsTruncationToken`、`truncationTokenRect` 可以查询当前状态。
+- 标记是普通的富文本，也可以自己拼：带 `TextForgeHighlight` 或 `.link` 的部分可点击，没有指定的字体和颜色沿用截断处的正文。
 
-### 4.2 文字环绕避让路径
+### 4.2 文字环绕
 
-- **解决什么问题**：卡片左上角放头像、右上角放推荐徽章或浮层角标时，正文不能盖住元素，而是沿着指定矩形/圆角路径自然避让排版。
+让正文绕开头像、角标这样的区域。
 
-#### Swift
+<img src="docs/images/4.2-exclusion.png" width="375" alt="正文先排在头像右侧，过了头像底部后恢复整行宽度">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
-func configureExclusionLabel(_ label: TextForgeLabel) {
-    label.numberOfLines = 0
+@MainActor
+func configureWrappingLabel(_ label: TextForgeLabel) {
     label.font = .systemFont(ofSize: 15)
+    label.numberOfLines = 0
     label.contentInsets = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
-    // 预留左上角 64×64 圆角头像占位区域（坐标相对于标签布局区）
-    let avatarHole = UIBezierPath(roundedRect: CGRect(x: 12, y: 10, width: 64, height: 64), cornerRadius: 12)
-    label.exclusionPaths = [avatarHole]
-    label.text = "文本流在避让左上角 64×64 圆角区域后会自动绕排其右侧空间，超出头像底部后再恢复整行宽排布。"
+    // 坐标以扣除内边距后的内容区左上角为原点：左上角留出 64×64 的头像和 8 点间距
+    label.exclusionPaths = [UIBezierPath(rect: CGRect(x: 0, y: 0, width: 72, height: 68))]
+    label.text = "正文避开左上角的头像，先排在它的右侧。头像高 64 点，旁边能放下四行文字；排过头像底部之后恢复整行宽度，继续往下排，直到全部内容结束。"
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-static void ConfigureExclusionLabel(TextForgeLabel *label) {
-    label.numberOfLines = 0;
+static void ConfigureWrappingLabel(TextForgeLabel *label) {
     label.font = [UIFont systemFontOfSize:15];
+    label.numberOfLines = 0;
     label.contentInsets = UIEdgeInsetsMake(10, 12, 10, 12);
-    UIBezierPath *avatarHole = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(12, 10, 64, 64)
-                                                          cornerRadius:12];
-    label.exclusionPaths = @[avatarHole];
-    label.text = @"文本流在避让左上角 64×64 圆角区域后会自动绕排其右侧空间，超出头像底部后再恢复整行宽排布。";
+    // 坐标以扣除内边距后的内容区左上角为原点：左上角留出 64×64 的头像和 8 点间距
+    label.exclusionPaths = @[[UIBezierPath bezierPathWithRect:CGRectMake(0, 0, 72, 68)]];
+    label.text = @"正文避开左上角的头像，先排在它的右侧。头像高 64 点，旁边能放下四行文字；排过头像底部之后恢复整行宽度，继续往下排，直到全部内容结束。";
 }
 ```
 
-- **注意事项**：若同时配置了 `truncationToken` 且末尾行被 `exclusionPaths` 收窄，引擎仍会结合剩余行宽安全保留截断标记，不会退化回流。
+</details>
 
----
+- 标签只负责让出位置，头像本身是宿主自己的视图。图里的头像放在标签的 `(12, 10)` 处，也就是内容区的原点。
+- 预排版时在 `TextForgeContainer.exclusionPaths` 上设置，坐标系相同。
 
-### 4.3 容器预排版与几何查询
+### 4.3 预排版与几何查询
 
-- **解决什么问题**：需要把高度计算从 UI 控件里抽离出来做数据源预先算高，或者定位某个关键词在界面中的跨行矩形、查询用户点中的字符下标、`lines` 每行范围和基线位置。
+不经过控件直接排版，得到尺寸、每一行的位置，以及任意一段文字在布局内的矩形。适合在数据层提前算行高，或给搜索词画底色。
 
-#### Swift
+<img src="docs/images/4.3-layout-query.png" width="375" alt="蓝框是每一行的矩形，红线是基线，橙色底是关键词所在的矩形">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
 @MainActor
-func precomputeLayoutAndInspect(attributedText: NSAttributedString, maxWidth: CGFloat) -> TextForgeLayout {
-    let container = TextForgeContainer(size: CGSize(width: maxWidth, height: 400))
+func measureAndInspect(text: NSAttributedString, keyword: String, width: CGFloat) -> TextForgeLayout {
+    let container = TextForgeContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
     container.insets = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
     container.maximumNumberOfRows = 4
-    container.fixedLineHeight = 22
+    let layout = TextForgeLayout(container: container, attributedText: text)
 
-    let layout = TextForgeLayout(container: container, attributedText: attributedText)
-    print("文本总尺寸：", layout.textBoundingSize, "行数：", layout.rowCount)
-
+    print("尺寸", layout.textBoundingSize, "行数", layout.rowCount, "是否截断", layout.isTruncated)
     for line in layout.lines {
-        print("第 \(line.row) 行 range=\(line.range) rect=\(line.rect) baseline=\(line.baseline)")
+        print("第 \(line.row) 行", line.range, line.rect, "基线", line.baseline)
     }
-
-    // 查询关键词视觉碎片边框（跨行或双向混排会拆为多个矩形）
-    let keywordRange = (attributedText.string as NSString).range(of: "TextForge")
-    if keywordRange.location != NSNotFound {
-        let fragmentRects = layout.rects(forRange: keywordRange)
-        print("关键词碎片矩形：", fragmentRects)
-    }
-
-    // 把点击坐标映射回原文 UTF-16 下标
-    let index = layout.characterIndex(at: CGPoint(x: 40, y: 20))
-    _ = index
+    // 关键词在布局坐标里的矩形，跨行时每行一段
+    let range = (text.string as NSString).range(of: keyword)
+    print("关键词", layout.rects(forRange: range))
+    // 点到字符：返回原文的 UTF-16 下标，落在空白处为 NSNotFound
+    print("点中", layout.characterIndex(at: CGPoint(x: 40, y: 20)))
     return layout
 }
-```
 
-#### Objective-C
-
-```objc
-@import UIKit;
-@import TextForge;
-
-static TextForgeLayout *PrecomputeLayoutAndInspect(NSAttributedString *attributedText, CGFloat maxWidth) {
-    TextForgeContainer *container = [[TextForgeContainer alloc] initWithSize:CGSizeMake(maxWidth, 400)];
-    container.insets = UIEdgeInsetsMake(10, 12, 10, 12);
-    container.maximumNumberOfRows = 4;
-    container.fixedLineHeight = 22.0;
-
-    TextForgeLayout *layout = [[TextForgeLayout alloc] initWithContainer:container attributedText:attributedText];
-    NSLog(@"文本总尺寸：%@ 行数：%ld", NSStringFromCGSize(layout.textBoundingSize), (long)layout.rowCount);
-
-    for (TextForgeLine *line in layout.lines) {
-        NSLog(@"第 %ld 行 range=%@ rect=%@ baseline=%.2f",
-              (long)line.row, NSStringFromRange(line.range), NSStringFromCGRect(line.rect), line.baseline);
+@MainActor
+func makeSearchPreview(text: NSAttributedString, keyword: String, width: CGFloat) -> TextForgeLabel {
+    let layout = measureAndInspect(text: text, keyword: keyword, width: width)
+    let label = TextForgeLabel(frame: CGRect(x: 0, y: 0, width: width, height: layout.textBoundingSize.height))
+    label.textVerticalAlignment = .top   // 标签原点与布局原点一致
+    label.textLayout = layout
+    let range = (text.string as NSString).range(of: keyword)
+    if range.location != NSNotFound, range.length > 0 {
+        let path = UIBezierPath()
+        for rect in layout.rects(forRange: range) { path.append(UIBezierPath(roundedRect: rect, cornerRadius: 3)) }
+        let marker = CAShapeLayer()
+        marker.path = path.cgPath
+        marker.fillColor = UIColor.systemOrange.withAlphaComponent(0.3).cgColor
+        label.layer.insertSublayer(marker, at: 0)
     }
-
-    NSRange keywordRange = [attributedText.string rangeOfString:@"TextForge"];
-    if (keywordRange.location != NSNotFound) {
-        NSArray<NSValue *> *fragmentRects = [layout rectsForRange:keywordRange];
-        NSLog(@"关键词碎片矩形数：%lu", (unsigned long)fragmentRects.count);
-    }
-
-    NSInteger index = [layout characterIndexAtPoint:CGPointMake(40, 20)];
-    (void)index;
-    return layout;
+    return label
 }
 ```
 
-![自定义截断展开、绕排路径与逐行/区间几何调试截图](docs/images/04-truncation-and-exclusion.png)
+**Objective-C**
 
-- **注意事项**：生成完 `TextForgeLayout` 后，直接赋给 `label.textLayout = layout` 可跳过控件内部二次排版；设为 `nil` 则重新使用控件自身属性。
+```objc
+static TextForgeLayout *MeasureAndInspect(NSAttributedString *text, NSString *keyword, CGFloat width) {
+    TextForgeContainer *container = [[TextForgeContainer alloc] initWithSize:CGSizeMake(width, CGFLOAT_MAX)];
+    container.insets = UIEdgeInsetsMake(10, 12, 10, 12);
+    container.maximumNumberOfRows = 4;
+    TextForgeLayout *layout = [[TextForgeLayout alloc] initWithContainer:container attributedText:text];
 
----
+    NSLog(@"尺寸 %@ 行数 %ld 是否截断 %d", NSStringFromCGSize(layout.textBoundingSize), (long)layout.rowCount, layout.isTruncated);
+    for (TextForgeLine *line in layout.lines) {
+        NSLog(@"第 %ld 行 %@ %@ 基线 %.1f", (long)line.row, NSStringFromRange(line.range), NSStringFromCGRect(line.rect), line.baseline);
+    }
+    // 关键词在布局坐标里的矩形，跨行时每行一段
+    NSRange range = [text.string rangeOfString:keyword];
+    NSLog(@"关键词 %@", [layout rectsForRange:range]);
+    // 点到字符：返回原文的 UTF-16 下标，落在空白处为 NSNotFound
+    NSLog(@"点中 %ld", (long)[layout characterIndexAtPoint:CGPointMake(40, 20)]);
+    return layout;
+}
 
-### 4.4 自定义绘制与排版调试
+static TextForgeLabel *MakeSearchPreview(NSAttributedString *text, NSString *keyword, CGFloat width) {
+    TextForgeLayout *layout = MeasureAndInspect(text, keyword, width);
+    TextForgeLabel *label = [[TextForgeLabel alloc] initWithFrame:CGRectMake(0, 0, width, layout.textBoundingSize.height)];
+    label.textVerticalAlignment = TextForgeVerticalAlignmentTop;
+    label.textLayout = layout;
+    NSRange range = [text.string rangeOfString:keyword];
+    if (range.location != NSNotFound && range.length > 0) {
+        UIBezierPath *path = [UIBezierPath bezierPath];
+        for (NSValue *value in [layout rectsForRange:range]) {
+            [path appendPath:[UIBezierPath bezierPathWithRoundedRect:value.CGRectValue cornerRadius:3]];
+        }
+        CAShapeLayer *marker = [CAShapeLayer layer];
+        marker.path = path.CGPath;
+        marker.fillColor = [UIColor.systemOrangeColor colorWithAlphaComponent:0.3].CGColor;
+        [label.layer insertSublayer:marker atIndex:0];
+    }
+    return label;
+}
+```
 
-- **解决什么问题**：波浪下划线、荧光笔、引用竖线这类装饰各不相同，逐个做成内置属性做不完。`TextForgeDrawing` 把一段文字在每一行的排版矩形交给宿主自己画；`TextForgeDebugOptions` 则在排查对齐、行高和附件位置时把行框、基线、外接矩形和附件槽直接画在标签上。两者在 `1.0.8` 起提供。
+</details>
 
-#### Swift
+- **要显示这份布局**：赋给 `label.textLayout`，保持同样的宽度，按 `textBoundingSize.height` 留足高度。宽度改变时新建布局；设 `textLayout = nil` 回到标签自己的内容。
+- **要画搜索结果**：先判断关键词存在，再用 `rects(forRange:)` 逐块画。跨行或双向文字可能返回多块；排除路径也可能把一行切成几段，可按 `line.row` 分组。
+- **别混用坐标**：布局和标签各自从左上角起算，标签可能另有垂直偏移。原生 `UILabel` 绘制时，`displayedTextLayout` 只是近似；需要对准实际画面时，可赋入显式布局。中间截断时 `visibleRange` 可能包含隐藏字形，以矩形查询或命中结果为准。
+
+### 4.4 自定义绘制
+
+波浪线、荧光笔、引用竖线这类装饰各不相同。`TextForgeDrawing` 把一段文字在每一行的矩形交给你自己画（`1.0.8` 起）。
+
+<img src="docs/images/4.4-drawing.png" width="375" alt="一段跨行的文字刷上黄色荧光笔，另外几个字带两点粗的红色下划线">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
+@MainActor
+func configureDecoratedLabel(_ label: TextForgeLabel) {
+    let raw = "自绘装饰跟着文字排版：这一段跨行的重点内容刷上了荧光笔，这几个字加了两点粗的下划线。"
+    let text = NSMutableAttributedString(string: raw, attributes: [.font: UIFont.systemFont(ofSize: 15)])
 
-func applyMarker(to text: NSMutableAttributedString, range: NSRange) {
-    // 跨行时每行回调一次；isFirst / isLast 标明整段的首段和末段，用来决定圆头画在哪一侧。
+    // 跨行时每行回调一次；isFirst、isLast 标明整段的首段和末段，用来决定圆头画在哪一侧
     let marker = TextForgeDrawing { context, rect, isFirst, isLast in
         var corners: UIRectCorner = []
         if isFirst { corners.formUnion([.topLeft, .bottomLeft]) }
         if isLast { corners.formUnion([.topRight, .bottomRight]) }
-        let path = UIBezierPath(roundedRect: rect.insetBy(dx: 0, dy: 2), byRoundingCorners: corners,
+        let path = UIBezierPath(roundedRect: rect.insetBy(dx: 0, dy: 1), byRoundingCorners: corners,
                                 cornerRadii: CGSize(width: 6, height: 6))
         context.setFillColor(UIColor.systemYellow.withAlphaComponent(0.55).cgColor)
         context.addPath(path.cgPath)
         context.fillPath()
     }
-    marker.apply(to: text, range: range)
-}
+    marker.apply(to: text, range: (raw as NSString).range(of: "这一段跨行的重点内容刷上了荧光笔"))
 
-func enableLayoutDebugging(for label: TextForgeLabel) {
-    label.debugOptions = .standard()            // 只调试这一个标签
-    // TextForgeDebugOptions.shared = .standard()  // 或者对之后创建、赋值的全部标签生效
+    // 现成的下划线：线宽 2 点，画在文字底边下方 1 点处
+    TextForgeDrawing.underline(color: .systemRed, width: 2, offset: 1)
+        .apply(to: text, range: (raw as NSString).range(of: "两点粗的下划线"))
+
+    label.numberOfLines = 0
+    label.lineSpacing = 4
+    label.attributedText = text
+    // 末行的下划线画在文字区域下方，给控件留出底部内边距，否则会被控件边界裁掉
+    label.contentInsets = UIEdgeInsets(top: 0, left: 0, bottom: 4, right: 0)
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
+static void ConfigureDecoratedLabel(TextForgeLabel *label) {
+    NSString *raw = @"自绘装饰跟着文字排版：这一段跨行的重点内容刷上了荧光笔，这几个字加了两点粗的下划线。";
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
+        initWithString:raw attributes:@{ NSFontAttributeName: [UIFont systemFontOfSize:15] }];
 
-static void ApplyMarker(NSMutableAttributedString *text, NSRange range) {
+    // 跨行时每行回调一次；isFirst、isLast 标明整段的首段和末段，用来决定圆头画在哪一侧
     TextForgeDrawing *marker = [[TextForgeDrawing alloc] initWithHandler:^(CGContextRef context, CGRect rect, BOOL isFirst, BOOL isLast) {
+        UIRectCorner corners = 0;
+        if (isFirst) { corners |= UIRectCornerTopLeft | UIRectCornerBottomLeft; }
+        if (isLast) { corners |= UIRectCornerTopRight | UIRectCornerBottomRight; }
+        UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(rect, 0, 1)
+                                                   byRoundingCorners:corners cornerRadii:CGSizeMake(6, 6)];
         CGContextSetFillColorWithColor(context, [UIColor.systemYellowColor colorWithAlphaComponent:0.55].CGColor);
-        CGContextFillRect(context, CGRectInset(rect, 0, 2));
+        CGContextAddPath(context, path.CGPath);
+        CGContextFillPath(context);
     }];
-    [marker applyTo:text range:range];
-}
+    [marker applyTo:text range:[raw rangeOfString:@"这一段跨行的重点内容刷上了荧光笔"]];
 
-static void EnableLayoutDebugging(TextForgeLabel *label) {
-    label.debugOptions = [TextForgeDebugOptions standard];
-    // TextForgeDebugOptions.shared = [TextForgeDebugOptions standard];
+    // 现成的下划线：线宽 2 点，画在文字底边下方 1 点处
+    [[TextForgeDrawing underlineWithColor:UIColor.systemRedColor width:2 offset:1]
+        applyTo:text range:[raw rangeOfString:@"两点粗的下划线"]];
+
+    label.numberOfLines = 0;
+    label.lineSpacing = 4;
+    label.attributedText = text;
+    // 末行的下划线画在文字区域下方，给控件留出底部内边距，否则会被控件边界裁掉
+    label.contentInsets = UIEdgeInsetsMake(0, 0, 4, 0);
 }
 ```
 
-![自定义绘制的波浪线与跨行荧光笔、调试叠层，以及大号中文标题各行等高的渲染结果](docs/images/07-drawing-and-debug.png)
+</details>
 
-- **注意事项**：
-  - 回调在主线程执行，`rect` 横向是这段文字的字形范围，纵向是基线上下的字体升部与降部，不含行距；坐标可直接用于当前图形上下文。
-  - 默认画在文字之下、`TextForgeBackground` 之上；`drawsAboveText = true` 改为画在文字之上。绘制超出 `rect` 时把最大外伸量写进 `outset`，局部重绘才不会漏画。
-  - 含 `TextForgeDrawing` 的文本交给 `TextForgeLayout.prepare` 或列表缓存时会退回主线程同步排版，不生成预绘位图。
-  - 需要指定线宽和位置的下划线可以直接用 `TextForgeDrawing.underline(color:width:offset:)`（Objective-C 为 `underlineWithColor:width:offset:`），线画在文字底边之下 `offset` 点处；只需要颜色时用系统的 `.underlineStyle` 加 `.underlineColor` 即可。
-  - 调试叠层的四种颜色各自可以为 `nil`；开启后标签改用自己的排版绘制，画出的线与文字位置一致。`shared` 对已经显示的标签不会立刻生效，重新赋一次内容即可。
+- 回调在主线程执行。`rect` 横向是这段文字的宽度，纵向是基线上下的字体升部和降部，不含行距。
+- 默认画在文字之下、`TextForgeBackground` 之上；设 `drawsAboveText = true` 改为画在文字之上。
+- 画的内容超出 `rect` 时，把最大的超出距离写进 `outset`，局部重绘才不会漏画。
+- 含自定义绘制的文本交给后台预排版时，会退回主线程排版，不生成预绘位图。
+
+### 4.5 排版调试
+
+对齐或行高不对时，把行框、基线、文字的外接矩形和附件槽直接画在标签上（`1.0.8` 起）。
+
+<img src="docs/images/4.5-debug.png" width="375" alt="标签上画出蓝色行框、红色基线、绿色外接矩形和橙色附件槽">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
+
+```swift
+@MainActor
+func enableLayoutDebugging(for label: TextForgeLabel) {
+    label.debugOptions = .standard()   // 只调试这一个标签；设回 nil 关闭
+    // TextForgeDebugOptions.shared = .standard()   // 对之后创建或重新赋值的全部标签生效
+}
+```
+
+**Objective-C**
+
+```objc
+static void EnableLayoutDebugging(TextForgeLabel *label) {
+    label.debugOptions = [TextForgeDebugOptions standard];   // 只调试这一个标签；设回 nil 关闭
+    // TextForgeDebugOptions.shared = [TextForgeDebugOptions standard];   // 对之后创建或重新赋值的全部标签生效
+}
+```
+
+</details>
+
+- 四种标记各有一个颜色属性：`lineColor`、`baselineColor`、`textBoundsColor`、`attachmentColor`，设为 `nil` 的不画。
+- 开启后标签改用自己的排版绘制，画出的线与文字位置一致。
+- `shared` 对已经显示的标签不会立刻生效，重新赋一次内容即可。
 
 ---
 
-## 阶段五：异步绘制与列表缓存
+## 5. 异步排版与列表缓存
 
-针对包含长文本与高频快速滑动的 Feed 流，提供后台分离预排版与跨 Cell/跨等价内容的缓存管理。
+这两节的图展示排版结果。后台预排版、预绘和缓存复用减少主线程上的工作，最终仍在主线程显示。
 
-### 5.1 单控件异步预排版与取消
+### 5.1 异步预排版
 
-- **解决什么问题**：详情页或公告卡片如果正文很长，直接在主线程同步计算与光栅化易引发掉帧；`setAttributedTextAsynchronously` / `TextForgeLayout.prepare` 将可后台化的排版及预渲染推入后台队列，返回 `TextForgeLayoutTask` 以便重用或滑出时立刻取消。
+正文很长时，可先在后台排版，再回到主线程显示。这段代码让 Cell 在拿到实际宽度后才开始；宽度变化会重新排，复用时会取消旧任务。
 
-#### Swift
+<img src="docs/images/5.1-async.png" width="375" alt="一段在后台排版并预绘后显示出来的正文">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
+final class ArticleCell: UITableViewCell {
+    let body = TextForgeLabel()
+    private var task: TextForgeLayoutTask?
+    private var pending: (text: NSAttributedString, ready: () -> Void)?
+    private var requestedWidth: CGFloat = 0
 
-final class FeedCardCell: UITableViewCell {
-    private let contentLabel = TextForgeLabel()
-    private var currentTask: TextForgeLayoutTask?
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        body.frame = contentView.bounds
+        body.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        contentView.addSubview(body)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Use init(style:reuseIdentifier:)") }
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        currentTask?.cancel()
-        currentTask = nil
+        task?.cancel()
+        task = nil
+        pending = nil
+        body.attributedText = nil
     }
 
-    func bind(attributedText: NSAttributedString, targetWidth: CGFloat) {
-        currentTask?.cancel()
-        contentLabel.numberOfLines = 0
-        currentTask = contentLabel.setAttributedTextAsynchronously(
-            attributedText,
-            size: CGSize(width: targetWidth, height: .greatestFiniteMagnitude),
-            rendersAsynchronously: true
-        ) {
-            // 仅当任务未取消且宽度仍匹配时才会主线程交付到控件
-            print("异步排版与预绘完成")
-        }
+    func bind(_ text: NSAttributedString, ready: @escaping () -> Void) {
+        task?.cancel()
+        pending = (text, ready)
+        requestedWidth = 0
+        body.attributedText = nil
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let width = body.bounds.width
+        guard let pending, width > 0, width != requestedWidth || task?.isCancelled == true else { return }
+        task?.cancel()
+        requestedWidth = width
+        body.numberOfLines = 0
+        task = body.setAttributedTextAsynchronously(
+            pending.text, size: CGSize(width: width, height: .greatestFiniteMagnitude),
+            rendersAsynchronously: true, completion: pending.ready
+        )
     }
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-@interface FeedCardCell : UITableViewCell
-@property (nonatomic, strong) TextForgeLabel *contentLabel;
-@property (nonatomic, strong, nullable) TextForgeLayoutTask *currentTask;
+@interface ArticleCell : UITableViewCell
+@property (nonatomic, strong, readonly) TextForgeLabel *body;
+@property (nonatomic, strong, nullable) TextForgeLayoutTask *task;
+@property (nonatomic, copy, nullable) NSAttributedString *pendingText;
+@property (nonatomic, copy, nullable) dispatch_block_t ready;
+@property (nonatomic) CGFloat requestedWidth;
+- (void)bindText:(NSAttributedString *)text ready:(dispatch_block_t)ready;
 @end
 
-@implementation FeedCardCell
+@implementation ArticleCell
+
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    if ((self = [super initWithStyle:style reuseIdentifier:reuseIdentifier])) {
+        _body = [[TextForgeLabel alloc] initWithFrame:self.contentView.bounds];
+        _body.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [self.contentView addSubview:_body];
+    }
+    return self;
+}
 
 - (void)prepareForReuse {
     [super prepareForReuse];
-    [self.currentTask cancel];
-    self.currentTask = nil;
+    [self.task cancel];
+    self.task = nil;
+    self.pendingText = nil;
+    self.ready = nil;
+    self.body.attributedText = nil;
 }
 
-- (void)bindAttributedText:(NSAttributedString *)attributedText targetWidth:(CGFloat)targetWidth {
-    [self.currentTask cancel];
-    self.contentLabel.numberOfLines = 0;
-    self.currentTask = [self.contentLabel setAttributedTextAsynchronously:attributedText
-                                                                     size:CGSizeMake(targetWidth, CGFLOAT_MAX)
-                                                    rendersAsynchronously:YES
-                                                               completion:^{
-        NSLog(@"异步排版与预绘完成");
-    }];
+- (void)bindText:(NSAttributedString *)text ready:(dispatch_block_t)ready {
+    [self.task cancel];
+    self.pendingText = text;
+    self.ready = ready;
+    self.requestedWidth = 0;
+    self.body.attributedText = nil;
+    [self setNeedsLayout];
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat width = CGRectGetWidth(self.body.bounds);
+    if (!self.pendingText || width <= 0 || (width == self.requestedWidth && !self.task.isCancelled)) { return; }
+    [self.task cancel];
+    self.requestedWidth = width;
+    self.body.numberOfLines = 0;
+    self.task = [self.body setAttributedTextAsynchronously:self.pendingText size:CGSizeMake(width, CGFLOAT_MAX)
+                                     rendersAsynchronously:YES completion:self.ready];
 }
 
 @end
 ```
 
-- **注意事项**：当正文或截断标记内包含实时 `UIView` 等无法脱离主线程的属性时，`TextForgeLayout.prepare` 会自动在内部安全退回主线程排版，调用侧无需手动兜底判断。
+</details>
 
----
+- **先等宽度**，不要直接拿刚创建的 Cell 的 `bounds.width`。结果和实际宽度不匹配时可能被取消，取消不会调用完成回调。示例保留正文，因此新宽度确定后可以重试。
+- **行高由列表决定**。可用 [5.2](#52-列表缓存) 的方式测高；固定高度不会因为后台排完而自动变长。给 `ready` 传闭包时避免强持有 Cell。
+- 只要布局、不绑定标签时，用 `TextForgeLayout.prepare`。`renderScale = 0` 只排版；含视图附件或自定义绘制时可能回到主线程处理。长文超过单张位图的像素预算时，也可能只得到布局。
 
-### 5.2 滚动列表跨单元复用缓存
+### 5.2 列表缓存
 
-- **解决什么问题**：长列表中既有数据源 `prefetch`，又有 Cell 渲染时的即时绑定，还常出现多条数据正文外观完全相同（各自只带不同点击回调）的情况；`TextForgeListLayoutCache` 对**内容等价项共享同一份度量、引擎和位图结果**同时保留各自回调不串包，并把纯几何条目上限（`layoutCountLimit`）与位图内存字节预算（`bitmapByteLimit`）独立分开——哪怕位图被系统提前回收，几何布局和行高仍然秒命中。
+让预取、测高和显示共用同一个缓存。已经预取的行直接用结果；没预取过的行，也要能立刻测高和显示。
 
-#### Swift
+<img src="docs/images/5.2-list-cache.png" width="375" alt="三条长度不同的内容，行高各不相同，第三条按三行截断">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
 @MainActor
-final class FeedLayoutManager {
-    // 16MB 位图缓存上限 + 128 条纯几何缓存上限
+final class FeedLayouts {
+    // 预绘位图最多占 16 MB，另外最多保留 128 份排版结果
     let cache = TextForgeListLayoutCache(bitmapByteLimit: 16 * 1024 * 1024, layoutCountLimit: 128)
-    private var tasks: [IndexPath: TextForgeLayoutTask] = [:]
 
-    func makeItem(attributedText: NSAttributedString, width: CGFloat) -> TextForgeListItem {
-        let container = TextForgeContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
-        container.maximumNumberOfRows = 4
-        return TextForgeListItem(attributedText: attributedText, container: container)
+    private func container(for size: CGSize) -> TextForgeContainer {
+        let box = TextForgeContainer(size: size)
+        box.maximumNumberOfRows = 3
+        box.lineBreakMode = .byTruncatingTail
+        return box
     }
 
-    // 在 prefetchRowsAt 调用预排版与预绘
-    func prefetch(item: TextForgeListItem, indexPath: IndexPath, size: CGSize, traits: UITraitCollection) {
-        tasks[indexPath]?.cancel()
-        tasks[indexPath] = cache.prepare(
-            item,
-            size: size,
-            renderScale: max(1, traits.displayScale),
-            traitCollection: traits
-        ) { _ in }
+    func makeItem(_ text: NSAttributedString, width: CGFloat) -> TextForgeListItem {
+        let size = CGSize(width: width, height: .greatestFiniteMagnitude)
+        return TextForgeListItem(attributedText: text, container: container(for: size))
     }
 
-    // 在 cellForRowAt 绑定（已驻留缓存同步命中，未命中则发起异步补充）
+    func height(for item: TextForgeListItem, size: CGSize, traits: UITraitCollection) -> CGFloat {
+        if let cached = cache.cachedSize(for: item, size: size, traitCollection: traits) {
+            return cached.cgSizeValue.height
+        }
+        return TextForgeLayout(container: container(for: size), attributedText: item.attributedText).textBoundingSize.height
+    }
+
+    /// 从 prefetchRowsAt 调用；不用这条预取时，取消返回的任务。
+    func prefetch(_ item: TextForgeListItem, size: CGSize, traits: UITraitCollection) -> TextForgeLayoutTask {
+        cache.prepare(item, size: size, renderScale: traits.displayScale, traitCollection: traits) { _ in }
+    }
+
+    /// 在 cellForRowAt 里绑定：命中缓存直接显示，否则异步准备。返回的任务在 Cell 复用时取消
     func bind(_ label: TextForgeLabel, item: TextForgeListItem, size: CGSize, traits: UITraitCollection) -> TextForgeLayoutTask? {
-        if let layout = cache.cachedLayout(for: item, size: size, renderScale: max(1, traits.displayScale), traitCollection: traits)
-            ?? cache.cachedLayout(for: item, size: size, traitCollection: traits) {
+        if let layout = cache.cachedLayout(for: item, size: size, traitCollection: traits) {
             label.textLayout = layout
             return nil
         }
-        return cache.prepare(item, size: size, renderScale: max(1, traits.displayScale), traitCollection: traits) { [weak label] layout in
+        label.textLayout = nil
+        label.numberOfLines = 3
+        label.lineBreakMode = .byTruncatingTail
+        label.attributedText = item.attributedText   // 先显示新正文，不让上一条留在屏幕上
+        return cache.prepare(item, size: size, renderScale: traits.displayScale, traitCollection: traits) { [weak label] layout in
             label?.textLayout = layout
         }
     }
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-@interface FeedLayoutManager : NSObject
+@interface FeedLayouts : NSObject
 @property (nonatomic, strong) TextForgeListLayoutCache *cache;
 @end
 
-@implementation FeedLayoutManager
+@implementation FeedLayouts
 
 - (instancetype)init {
-    self = [super init];
-    if (self) {
+    if ((self = [super init])) {
+        // 预绘位图最多占 16 MB，另外最多保留 128 份排版结果
         _cache = [[TextForgeListLayoutCache alloc] initWithBitmapByteLimit:16 * 1024 * 1024 layoutCountLimit:128];
     }
     return self;
 }
 
-- (TextForgeLayoutTask * _Nullable)bindLabel:(TextForgeLabel *)label
-                                        item:(TextForgeListItem *)item
-                                        size:(CGSize)size
-                                      traits:(UITraitCollection *)traits {
-    CGFloat scale = MAX(1.0, traits.displayScale);
-    TextForgeLayout *layout = [self.cache cachedLayoutForItem:item size:size renderScale:scale traitCollection:traits]
-        ?: [self.cache cachedLayoutForItem:item size:size traitCollection:traits];
+- (TextForgeContainer *)containerForSize:(CGSize)size {
+    TextForgeContainer *box = [[TextForgeContainer alloc] initWithSize:size];
+    box.maximumNumberOfRows = 3;
+    box.lineBreakMode = NSLineBreakByTruncatingTail;
+    return box;
+}
+
+- (TextForgeListItem *)makeItem:(NSAttributedString *)text width:(CGFloat)width {
+    return [[TextForgeListItem alloc] initWithAttributedText:text container:[self containerForSize:CGSizeMake(width, CGFLOAT_MAX)]];
+}
+
+- (CGFloat)heightForItem:(TextForgeListItem *)item size:(CGSize)size traits:(UITraitCollection *)traits {
+    NSValue *cached = [self.cache cachedSizeForItem:item size:size traitCollection:traits];
+    if (cached) { return cached.CGSizeValue.height; }
+    return [[TextForgeLayout alloc] initWithContainer:[self containerForSize:size] attributedText:item.attributedText].textBoundingSize.height;
+}
+
+/// 从 prefetchRowsAtIndexPaths 调用；不用这条预取时，取消返回的任务。
+- (TextForgeLayoutTask *)prefetch:(TextForgeListItem *)item size:(CGSize)size traits:(UITraitCollection *)traits {
+    return [self.cache prepareItem:item size:size renderScale:traits.displayScale traitCollection:traits
+                        completion:^(TextForgeLayout *layout) {}];
+}
+
+/// 在 cellForRowAtIndexPath 里绑定：命中缓存直接显示，否则异步准备。返回的任务在 Cell 复用时取消
+- (nullable TextForgeLayoutTask *)bindLabel:(TextForgeLabel *)label item:(TextForgeListItem *)item
+                                       size:(CGSize)size traits:(UITraitCollection *)traits {
+    TextForgeLayout *layout = [self.cache cachedLayoutForItem:item size:size traitCollection:traits];
     if (layout) {
         label.textLayout = layout;
         return nil;
     }
-    __weak typeof(label) weakLabel = label;
-    return [self.cache prepareItem:item size:size renderScale:scale traitCollection:traits completion:^(TextForgeLayout *ready) {
+    label.textLayout = nil;
+    label.numberOfLines = 3;
+    label.lineBreakMode = NSLineBreakByTruncatingTail;
+    label.attributedText = item.attributedText;
+    __weak TextForgeLabel *weakLabel = label;
+    return [self.cache prepareItem:item size:size renderScale:traits.displayScale traitCollection:traits
+                        completion:^(TextForgeLayout *ready) {
         weakLabel.textLayout = ready;
     }];
 }
@@ -1131,235 +1218,262 @@ final class FeedLayoutManager {
 @end
 ```
 
-- **注意事项**：
-  - `TextForgeListItem` 代表一份不可变内容版本。若文案、高亮回调或容器配置发生变化，请重新实例化新的 `TextForgeListItem`（不要直接改动旧项里的字符串内容）。
-  - 可用 `cache.cachedSize(for:size:traitCollection:)` 在 `heightForRowAt` 直接读取缓存尺寸。
+</details>
+
+- **第一次打开列表也得显示。** 预取不一定先到；没有缓存行高就用同一组约束测量，别把 `nil` 当成高度 `0`。
+- **重新绑定也要取消旧任务**，不能只等 `prepareForReuse()`。回调仍需确认是同一条内容、同一宽度。[可运行的信息流](docs/recipes.md#1-信息流滚动复用与展开)展示了怎样校验和取消。
+- **一个列表用一个缓存。** 预取、测高、显示用同样的尺寸和字号环境。正文、样式、回调或容器配置变了就建新 `item`。位图被淘汰后，行高和几何仍可能命中；换深浅色只改变颜色时可共用几何，尺寸跟着变时要重新排。
 
 ---
 
-## 阶段六：HTML 导入与 TextForgeTextView 编辑器
+## 6. HTML 导入
 
-分别覆盖“动态文章正文 HTML 转原生富文本”与“中文输入法友好富文本编辑器”两类高阶场景。
+### 6.1 HTML 片段
 
-### 6.1 HTML 轻量异步转换
+把一小段 HTML 变成富文本。粗体、列表、颜色和链接保留下来；点链接时，由你的页面决定打开什么。
 
-- **解决什么问题**：仅需把后端返回的小段 HTML 片段安全地转为 `NSAttributedString`，希望规避 WebKit 在主线程阻塞启动或静态链下 `-dead_strip_dylibs` 裁剪分类的问题。
+<img src="docs/images/6.1-html.png" width="375" alt="一段带粗体、斜体、橙色文字、链接和列表的 HTML 显示在标签里">
 
-#### Swift
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
 @MainActor
-func loadSimpleHTML(into label: TextForgeLabel) {
-    let html = "<p>这是 <b>粗体</b> 与 <a href='https://example.com'>标准链接</a> 片段。</p>"
-    TextForgeHTML.attributedString(from: html, baseURL: nil) { attributed, error in
-        guard let attributed, error == nil else { return }
-        label.attributedText = attributed
+func loadHTMLSnippet(
+    into label: TextForgeLabel, onLink: @escaping (URL) -> Void,
+    completion: @escaping @MainActor @Sendable () -> Void
+) {
+    label.numberOfLines = 0
+    label.highlightTapAction = { _, text, range, _ in
+        if let url = text.attribute(.link, at: range.location, effectiveRange: nil) as? URL {
+            onLink(url)
+        }
+    }
+    let html = "<p>支持<b>粗体</b>、<i>斜体</i>、<span style='color:#d9480f'>内联样式</span>和<a href='https://example.com'>链接</a>。</p><ul><li>列表第一项</li><li>列表第二项</li></ul>"
+    TextForgeHTML.attributedString(from: html, baseURL: nil) { [weak label] text, error in
+        if let text, error == nil { label?.attributedText = text }
+        completion()
     }
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-static void LoadSimpleHTMLIntoLabel(TextForgeLabel *label) {
-    NSString *html = @"<p>这是 <b>粗体</b> 与 <a href='https://example.com'>标准链接</a> 片段。</p>";
-    __weak typeof(label) weakLabel = label;
-    [TextForgeHTML attributedStringFromHTML:html baseURL:nil completion:^(NSAttributedString *attributed, NSError *error) {
-        if (!attributed || error) { return; }
-        weakLabel.attributedText = attributed;
+static void LoadHTMLSnippet(TextForgeLabel *label, void (^onLink)(NSURL *), dispatch_block_t completion) {
+    label.numberOfLines = 0;
+    label.highlightTapAction = ^(UIView *view, NSAttributedString *text, NSRange range, CGRect rect) {
+        id url = [text attribute:NSLinkAttributeName atIndex:range.location effectiveRange:NULL];
+        if ([url isKindOfClass:NSURL.class]) { onLink(url); }
+    };
+    NSString *html = @"<p>支持<b>粗体</b>、<i>斜体</i>、<span style='color:#d9480f'>内联样式</span>和<a href='https://example.com'>链接</a>。</p><ul><li>列表第一项</li><li>列表第二项</li></ul>";
+    __weak TextForgeLabel *weakLabel = label;
+    [TextForgeHTML attributedStringFromHTML:html baseURL:nil completion:^(NSAttributedString *text, NSError *error) {
+        if (text && !error) { weakLabel.attributedText = text; }
+        completion();
     }];
 }
 ```
 
-- **注意事项**：完成回调保证在主线程执行；在表格复用控件赋值前请自行校验该内容是否仍归属于当前列表条目。
+</details>
 
----
+- 转换由系统的 WebKit 完成，是异步的；回调在主线程，成功或失败都只调用一次。
+- 字号、颜色用的是 HTML 自己的默认样式，所以图里的字比其他示例大。要统一成 App 的字体和颜色，用 6.2 的阅读样式。
+- `onLink` 收到 URL 后，可以打开站内页面或浏览器。来自外部的链接应先检查协议和目标地址。HTML 的链接样式与打开动作互相独立。
+- 用在 Cell 里时，给每次绑定一个编号，完成后先确认编号没变再赋值。需要可取消的任务，改用 [6.2](#62-阅读样式与图片) 的接口。
 
-### 6.2 阅读样式与多图合批导入
+### 6.2 阅读样式与图片
 
-- **解决什么问题**：长文章 HTML 的系统默认样式（字体太小、蓝色下划线链接、超宽图片撑爆排版）很难直接融进 App 风格；且同时加载 10 张插图若每到一张就全量重排会导致画面不停跳动。`TextForgeHTMLReadingStyle` 通过零优先级规则设定默认风格（不覆盖作者自带的显式 CSS，如 `.tag`），配合 `imageLoader` 接管宿主图片缓存并对同 URL 请求去重，再用 `imageUpdate`（`TextForgeHTMLImageUpdate`）按主队列合批交付变更位置与 `didChangeSize` 标记。
+先显示文章和图片占位，再用加载到的图片替换。可以设默认字号、颜色和栏宽；也可以把下载和缓存交给自己的图片服务。
 
-#### Swift
+<img src="docs/images/6.2-html-reading.png" width="375" alt="一篇带标题、橙色标签、绿色链接和一张等宽图片的文章">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
 @MainActor
-func importRichArticleHTML(html: String, label: TextForgeLabel) -> TextForgeHTMLImportTask {
+func importArticle(
+    _ html: String, baseURL: URL, into label: TextForgeLabel, width: CGFloat,
+    imageLoader: @escaping TextForgeHTMLImageLoader, completion: @escaping @MainActor @Sendable (Error?) -> Void
+) -> TextForgeHTMLImportTask {
+    label.numberOfLines = 0
     let style = TextForgeHTMLReadingStyle()
-    style.defaultFont = .systemFont(ofSize: 15)
+    style.defaultFont = .systemFont(ofSize: 15)   // 文章没有指定时使用；作者自己写的 CSS 优先
     style.textColor = .label
     style.linkColor = .systemGreen
     style.underlinesLinks = false
-    style.maximumImageWidth = 280
-    style.placeholderSize = CGSize(width: 24, height: 24)
+    style.maximumImageWidth = width               // 超宽的图片等比缩到栏宽
+    style.placeholderSize = CGSize(width: width, height: 120)
 
+    var showedSnapshot = false
     return TextForgeHTML.importHTML(
-        html,
-        baseURL: nil,
-        readingStyle: style,
-        imageLoader: { url, deliver in
-            // 接管宿主网络/缓存，返回可选取消闭包
-            let task = URLSession.shared.dataTask(with: url) { data, _, _ in
-                let image = data.flatMap(UIImage.init(data:))
-                deliver(image)
-            }
-            task.resume()
-            return { task.cancel() }
-        },
+        html, baseURL: baseURL, readingStyle: style,
+        imageLoader: imageLoader,   // 图片交给宿主自己的下载和缓存，见下方调用处
         imageUpdate: { [weak label] update in
-            // update.isInitial 先交付占位快照；多张图片就绪后合批刷新，可用 update.didChangeSize 决定是否重新算高
-            label?.attributedText = update.attributedText
+            showedSnapshot = true
+            label?.attributedText = update.attributedText   // 先占位，再分批更新
+            // 手动测高的容器在 update.didChangeSize 为 true 时检查行高。
         },
-        completion: { [weak label] finalText, error in
-            if let finalText, error == nil {
-                label?.attributedText = finalText
-            }
+        completion: { [weak label] text, error in
+            // 没有宿主图片时可能只收到 completion；最后一批已显示则不用重复赋值。
+            if !showedSnapshot, error == nil { label?.attributedText = text }
+            completion(error)
         }
     )
 }
+
+// imageLoader 收到解析好的地址，可从任意线程回传图片或 nil，并返回取消请求的闭包。
+@MainActor
+func loadArticleUsingURLSession(
+    _ html: String, baseURL: URL, into label: TextForgeLabel, width: CGFloat,
+    completion: @escaping @MainActor @Sendable (Error?) -> Void
+) -> TextForgeHTMLImportTask {
+    importArticle(html, baseURL: baseURL, into: label, width: width, imageLoader: { url, deliver in
+        guard url.scheme == "https" else { deliver(nil); return nil }
+        let download = URLSession.shared.dataTask(with: url) { data, response, error in
+            guard error == nil, let status = (response as? HTTPURLResponse)?.statusCode,
+                  (200..<300).contains(status), let data else { deliver(nil); return }
+            deliver(UIImage(data: data))
+        }
+        download.resume()
+        return { download.cancel() }
+    }, completion: completion)
+}
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-static TextForgeHTMLImportTask *ImportRichArticleHTML(NSString *html, TextForgeLabel *label) {
+static TextForgeHTMLImportTask *ImportArticle(NSString *html, NSURL *baseURL, TextForgeLabel *label,
+                                              CGFloat width, void (^completion)(NSError *)) {
+    label.numberOfLines = 0;
     TextForgeHTMLReadingStyle *style = [[TextForgeHTMLReadingStyle alloc] init];
-    style.defaultFont = [UIFont systemFontOfSize:15];
+    style.defaultFont = [UIFont systemFontOfSize:15];   // 文章没有指定时使用；作者自己写的 CSS 优先
     style.textColor = UIColor.labelColor;
     style.linkColor = UIColor.systemGreenColor;
-    style.underlinesLinks = @(NO);
-    style.maximumImageWidth = 280;
-    style.placeholderSize = CGSizeMake(24, 24);
+    style.underlinesLinks = @NO;
+    style.maximumImageWidth = width;                    // 超宽的图片等比缩到栏宽
+    style.placeholderSize = CGSizeMake(width, 120);
 
-    __weak typeof(label) weakLabel = label;
-    return [TextForgeHTML importHTML:html
-                             baseURL:nil
-                        readingStyle:style
-                         imageLoader:^dispatch_block_t (NSURL *url, void (^deliver)(UIImage *image)) {
-        NSURLSessionDataTask *task = [NSURLSession.sharedSession dataTaskWithURL:url
-                                                               completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) {
-            UIImage *image = data ? [UIImage imageWithData:data] : nil;
-            deliver(image);
-        }];
-        [task resume];
-        return ^{ [task cancel]; };
+    __weak TextForgeLabel *weakLabel = label;
+    __block BOOL showedSnapshot = NO;
+    return [TextForgeHTML importHTML:html baseURL:baseURL readingStyle:style
+                         imageLoader:^dispatch_block_t(NSURL *url, void (^deliver)(UIImage *)) {
+        if (![url.scheme isEqualToString:@"https"]) { deliver(nil); return nil; }
+        NSURLSessionDataTask *download = [NSURLSession.sharedSession dataTaskWithURL:url
+            completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+                NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+                deliver(!error && status >= 200 && status < 300 && data ? [UIImage imageWithData:data] : nil);
+            }];
+        [download resume];
+        return ^{ [download cancel]; };
     } imageUpdate:^(TextForgeHTMLImageUpdate *update) {
-        weakLabel.attributedText = update.attributedText;
-    } completion:^(NSAttributedString *finalText, NSError *error) {
-        if (finalText && !error) {
-            weakLabel.attributedText = finalText;
-        }
+        showedSnapshot = YES;
+        weakLabel.attributedText = update.attributedText;   // 先占位，再分批更新
+        // 手动测高的容器在 update.didChangeSize 为 YES 时检查行高。
+    } completion:^(NSAttributedString *text, NSError *error) {
+        if (!showedSnapshot && !error) { weakLabel.attributedText = text; }
+        completion(error);
     }];
 }
 ```
 
-![HTML 阅读默认样式、作者样式优先与多图合批渲染实机截图](docs/images/05-html-rendering.png)
+图里的文章是下面这段 HTML。标题和正文用的是阅读样式，「新手友好」的橙色来自文章自己的 CSS，图片宽 600、被缩到了栏宽：
 
-- **注意事项**：
-  - 随时调用 `task.cancel()` 会终止尚未完成的宿主图片请求，且取消后不会再交付任何占位更新或 `completion`。
-  - 宿主接管的图片按 `width`、`height` 属性或内联样式里的像素值占位。内联样式写的是百分比、`auto` 等相对值时沿用属性里的像素值（`1.0.8` 起；此前会连属性值一并丢掉，图片加载后才跳到正确尺寸）。
+```html
+<style>.tag { color: #d9480f; font-weight: 600 }</style>
+<h3>周末徒步路线</h3>
+<p>全程 <b>12 公里</b>，<span class="tag">新手友好</span>，详情见<a href="route">路线说明</a>。</p>
+<p><img src="cover.png" width="600" height="300" alt="路线封面"></p>
+<p>出发前请确认天气。</p>
+```
+
+</details>
+
+- 同一次导入里相同的图片地址只请求一次。单张图片失败时保留占位，不影响其余内容。
+- **宽和高都声明**时，加载前后占用同样的尺寸。只声明一边时，另一边会按真实图片比例计算；都没声明时先用 `placeholderSize`。要看见占位图片，可设 `placeholderImage`。相对值（如百分比）不会当作像素值。
+- `isInitial` 是占位快照，`isFinal` 是最后一批结果。按 `changedIndexes` 找变动的附件；`didChangeSize` 为真时再检查行高，不必每张图都刷新整页。
+- 阅读样式中的动态颜色会在**导入时**转成 CSS；切换外观后需要新配色时，按目标界面的环境重新导入。
+- 保存返回的任务。`task.cancel()` 会取消还没完成的图片请求，之后不再有任何回调。Cell 在 `prepareForReuse()` 和重新绑定时都要取消上一次的任务。
+- `baseURL` 传文章的实际地址，用来解析相对路径。不传 `imageLoader` 就由 WebKit 加载。想复现占位、部分成功、失败和换文，不必准备服务器：[示例文章页](docs/recipes.md#2-html-文章配图与取消)使用本地图片。
 
 ---
 
-### 6.3 输入框占位与就地高亮
+## 7. 输入框
 
-- **解决什么问题**：原生 `UITextView` 没有自带占位提示；更棘手的是中文输入法在拼音组字阶段会持续发出 `textViewDidChange`，极易误触发即时检索或计数弹窗，而在 `textViewDidChange` 里直接改 `attributedText` 上色又常导致选区跳乱或组字打断。`TextForgeTextView` 内建纯/富文本占位，精准只在已提交正文变化时回调 `onTextChange`，并提供可在代理内部安全执行的就地属性刷新 `updateTextAttributes(_:)`。
+`TextForgeTextView` 继承自 `UITextView`，原有属性、`UITextViewDelegate` 和系统通知照常使用。
 
-#### Swift
+### 7.1 占位与就地高亮
+
+没有内容时显示占位文字；输入过程中给话题、提及这样的片段上色，不打断输入法，光标也不会跳。
+
+<img src="docs/images/7.1-placeholder-highlight.png" width="375" alt="上面是显示占位文字的空输入框，下面是输入后话题和提及变成蓝色">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
 
 ```swift
-import UIKit
-import TextForge
-
-final class ComposerViewController: UIViewController, UITextViewDelegate {
-    private let textView = TextForgeTextView()
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        textView.font = .systemFont(ofSize: 16)
-        textView.placeholderAttributedText = NSAttributedString(
-            string: "说点什么（支持 #话题# 与 @提及 高亮）",
-            attributes: [.foregroundColor: UIColor.placeholderText, .font: UIFont.systemFont(ofSize: 16)]
-        )
-        textView.delegate = self
-        textView.onTextChange = { committedText in
-            // 跳过中文/日文等 IME 拼音组字中间态，仅在已上屏正文变化时触发；兼容粘贴/剪切与代理截断
-            print("已提交全文：", committedText)
+final class ComposerDelegate: NSObject, UITextViewDelegate {
+    func configure(_ input: TextForgeTextView) {
+        input.font = .systemFont(ofSize: 16)
+        input.placeholder = "说点什么，支持 #话题# 和 @提及"
+        input.delegate = self
+        input.onTextChange = { text in
+            print("已上屏的正文：", text)   // 拼音组字期间不回调
         }
     }
 
     func textViewDidChange(_ textView: UITextView) {
-        guard let editor = textView as? TextForgeTextView else { return }
-        // 1) 非组字态字数截断（截断恢复原值时不会重复触发 onTextChange）
-        if editor.markedTextRange == nil, editor.text.count > 200 {
-            editor.text = String(editor.text.prefix(200))
-        }
-        // 2) 安全在编辑代理内就地刷亮 #话题# / @提及，不破坏当前选区也不额外触发 onTextChange
-        editor.updateTextAttributes { mutable in
-            let full = NSRange(location: 0, length: mutable.length)
-            mutable.addAttribute(.foregroundColor, value: UIColor.label, range: full)
-            let regex = try? NSRegularExpression(pattern: "(#[^#\\s]+#|@[\\p{Han}A-Za-z0-9_]+)")
-            regex?.enumerateMatches(in: mutable.string, range: full) { match, _, _ in
-                if let range = match?.range {
-                    mutable.addAttribute(.foregroundColor, value: UIColor.systemBlue, range: range)
-                }
+        guard let input = textView as? TextForgeTextView else { return }
+        // 只改属性、不改文字：光标和选区保持不动，也不会多触发一次 onTextChange
+        input.updateTextAttributes { text in
+            let full = NSRange(location: 0, length: text.length)
+            text.addAttribute(.foregroundColor, value: UIColor.label, range: full)
+            let pattern = try? NSRegularExpression(pattern: "#[^#\\s]+#|@[\\p{Han}A-Za-z0-9_]+")
+            pattern?.enumerateMatches(in: text.string, range: full) { match, _, _ in
+                if let range = match?.range { text.addAttribute(.foregroundColor, value: UIColor.systemBlue, range: range) }
             }
         }
     }
 }
 ```
 
-#### Objective-C
+**Objective-C**
 
 ```objc
-@import UIKit;
-@import TextForge;
-
-@interface ComposerViewController : UIViewController <UITextViewDelegate>
-@property (nonatomic, strong) TextForgeTextView *textView;
+@interface ComposerDelegate : NSObject <UITextViewDelegate>
+- (void)configure:(TextForgeTextView *)input;
 @end
 
-@implementation ComposerViewController
+@implementation ComposerDelegate
 
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.textView = [[TextForgeTextView alloc] init];
-    self.textView.font = [UIFont systemFontOfSize:16];
-    self.textView.placeholderAttributedText = [[NSAttributedString alloc]
-        initWithString:@"说点什么（支持 #话题# 与 @提及 高亮）"
-            attributes:@{ NSForegroundColorAttributeName: UIColor.placeholderTextColor,
-                          NSFontAttributeName: [UIFont systemFontOfSize:16] }];
-    self.textView.delegate = self;
-    self.textView.onTextChange = ^(NSString *committedText) {
-        NSLog(@"已提交全文：%@", committedText);
+- (void)configure:(TextForgeTextView *)input {
+    input.font = [UIFont systemFontOfSize:16];
+    input.placeholder = @"说点什么，支持 #话题# 和 @提及";
+    input.delegate = self;
+    input.onTextChange = ^(NSString *text) {
+        NSLog(@"已上屏的正文：%@", text);   // 拼音组字期间不回调
     };
 }
 
 - (void)textViewDidChange:(UITextView *)textView {
     if (![textView isKindOfClass:TextForgeTextView.class]) { return; }
-    TextForgeTextView *editor = (TextForgeTextView *)textView;
-    if (editor.markedTextRange == nil && editor.text.length > 200) {
-        editor.text = [editor.text substringToIndex:200];
-    }
-    [editor updateTextAttributes:^(NSMutableAttributedString *mutableText) {
-        NSRange full = NSMakeRange(0, mutableText.length);
-        [mutableText addAttribute:NSForegroundColorAttributeName value:UIColor.labelColor range:full];
-        NSRegularExpression *regex = [NSRegularExpression
-            regularExpressionWithPattern:@"(#[^#\\s]+#|@[\\p{Han}A-Za-z0-9_]+)" options:0 error:nil];
-        [regex enumerateMatchesInString:mutableText.string options:0 range:full
-                            usingBlock:^(NSTextCheckingResult *result, NSMatchingFlags flags, BOOL *stop) {
-            [mutableText addAttribute:NSForegroundColorAttributeName value:UIColor.systemBlueColor range:result.range];
+    // 只改属性、不改文字：光标和选区保持不动，也不会多触发一次 onTextChange
+    [(TextForgeTextView *)textView updateTextAttributes:^(NSMutableAttributedString *text) {
+        NSRange full = NSMakeRange(0, text.length);
+        [text addAttribute:NSForegroundColorAttributeName value:UIColor.labelColor range:full];
+        NSRegularExpression *pattern = [NSRegularExpression regularExpressionWithPattern:@"#[^#\\s]+#|@[\\p{Han}A-Za-z0-9_]+"
+                                                                                 options:0 error:nil];
+        [pattern enumerateMatchesInString:text.string options:0 range:full
+                               usingBlock:^(NSTextCheckingResult *match, NSMatchingFlags flags, BOOL *stop) {
+            [text addAttribute:NSForegroundColorAttributeName value:UIColor.systemBlueColor range:match.range];
         }];
     }];
 }
@@ -1367,80 +1481,119 @@ final class ComposerViewController: UIViewController, UITextViewDelegate {
 @end
 ```
 
-![TextForgeTextView 富文本占位、精确组字过滤与就地标签高亮实机截图](docs/images/06-textview-editor.png)
+</details>
 
-- **注意事项**：`updateTextAttributes(_:)` 仅允许修改属性而不能改变字符码元；处于组字状态（`markedTextRange != nil`）或发生字符变更时将返回 `false` 并自动保护输入法状态，待候选词上屏并清空标记文本后可立即正常染色。
+- `UITextView.delegate` 是弱引用，宿主需要持有 `ComposerDelegate`。`onTextChange` 只有一个回调：要同时计数、更新按钮和保存草稿，就在同一个闭包里做，不要从多个示例分别赋值。
+- 占位的字体和颜色用 `placeholderFont`、`placeholderColor`，需要富文本时用 `placeholderAttributedText`。
+- `onTextChange` 只在已上屏的正文变化时回调：拼音还在组字、取消组字恢复原文时都不触发，粘贴和剪切各触发一次。直接给 `text` 赋值不触发。
+- `updateTextAttributes` 只能改属性。组字期间或闭包里改了文字时返回 `false`、不做任何修改，等候选字上屏后的下一次回调再上色。
+
+### 7.2 字数上限
+
+限制用户能输入的长度。超出的部分自动去掉，不用在代理里手写判断，也不会打断拼音输入（`1.0.8` 起）。
+
+<img src="docs/images/7.2-text-limit.png" width="375" alt="输入了超过上限的内容后只留下前 20 个，下面显示提示和 20/20 的计数">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
+
+```swift
+@MainActor
+func configureLimitedInput(_ input: TextForgeTextView, counter: UILabel, hint: UILabel) {
+    input.font = .systemFont(ofSize: 16)
+    input.maximumTextLength = 20
+    input.onTextChange = { text in
+        counter.text = "\((text as NSString).length)/20"
+    }
+    input.onTextLimitReached = {
+        hint.text = "已达到输入上限"
+    }
+}
+```
+
+**Objective-C**
+
+```objc
+static void ConfigureLimitedInput(TextForgeTextView *input, UILabel *counter, UILabel *hint) {
+    input.font = [UIFont systemFontOfSize:16];
+    input.maximumTextLength = 20;
+    input.onTextChange = ^(NSString *text) {
+        counter.text = [NSString stringWithFormat:@"%lu/20", (unsigned long)text.length];
+    };
+    input.onTextLimitReached = ^{
+        hint.text = @"已达到输入上限";
+    };
+}
+```
+
+</details>
+
+- **这里限制的不是肉眼看到的字符数。** 按 UTF-16 计，一个汉字通常占 1，表情可能占 2 或更多。图里 18 个汉字加 😀 正好占 20。服务端若也校验长度，应先统一计数规则。
+- 超出时去掉的是这次新输入内容的尾部，原有文字不动；放不下一个完整的表情时整个去掉。
+- 粘贴同样处理：粘贴到中间或替换选区时，去掉的是粘贴内容的尾部，光标停在保留下来的内容之后。
+- 拼音组字期间不截断，候选字上屏后再处理。
+- 只限制用户输入。直接给 `text` 赋值不受限制；这样赋进来的正文已经超限时，用户不能再加长，但可以删除。
+- 发生截断时：`onTextChange` 只收到截断后的正文；`textViewDidChange:` 会先后收到截断前、截断后两次，计数请放在 `onTextChange` 里；撤销记录被清空。
+
+### 7.3 高度自适应
+
+输入框随内容增高，到指定行数后不再增高，改为在框内滚动（`1.0.8` 起）。
+
+<img src="docs/images/7.3-auto-height.png" width="375" alt="三个输入框：1 行时较矮，3 行时增高，7 行时停在 4 行的高度并滚动到末尾">
+
+<details>
+<summary>查看代码 · Swift / Objective-C</summary>
+
+**Swift**
+
+```swift
+@MainActor
+func configureGrowingInput(_ input: TextForgeTextView, usesFrameLayout: Bool = false) {
+    input.font = .systemFont(ofSize: 16)
+    // Auto Layout 不加固定高度；只有手工设 frame 时才在回调里改高度。
+    if usesFrameLayout {
+        input.onPreferredHeightChange = { [weak input] height in input?.frame.size.height = height }
+    }
+    input.minimumNumberOfLines = 1
+    input.maximumNumberOfLines = 4   // 超过 4 行后高度不再增加，改为在框内滚动
+}
+```
+
+**Objective-C**
+
+```objc
+static void ConfigureGrowingInput(TextForgeTextView *input, BOOL usesFrameLayout) {
+    input.font = [UIFont systemFontOfSize:16];
+    // Auto Layout 不加固定高度；只有手工设 frame 时才在回调里改高度。
+    if (usesFrameLayout) {
+        __weak TextForgeTextView *weakInput = input;
+        input.onPreferredHeightChange = ^(CGFloat height) {
+            CGRect frame = weakInput.frame;
+            frame.size.height = height;
+            weakInput.frame = frame;
+        };
+    }
+    input.minimumNumberOfLines = 1;
+    input.maximumNumberOfLines = 4;   // 超过 4 行后高度不再增加，改为在框内滚动
+}
+```
+
+</details>
+
+- 两个行数都为 0 时关闭（默认），输入框保持 `UITextView` 原有行为。开启后 `isScrollEnabled` 由输入框自己管理。
+- 当前应有的高度随时可以从 `preferredHeight` 读取，包含上下 `textContainerInset`，按当前宽度计算，宽度变了会自动更新。
+- 一次粘贴很多行时，高度到上限后滚到光标处。用 Auto Layout 搭输入栏时，约束宽度、不写死高度，再把底栏连到 `keyboardLayoutGuide`；参见[完整评论输入栏](docs/recipes.md#3-评论输入栏随内容增高)。
+- 正文可能很长时请设置 `maximumNumberOfLines`：有上限时每次按键只看开头一段，只设最少行数则每次都要量全文。
 
 ---
 
-### 6.4 字数上限与高度自适应
-
-- **解决什么问题**：限制字数通常要在 `textView:shouldChangeTextInRange:replacementText:` 里手写长度判断，还得用 `markedTextRange` 避开拼音组字，稍有疏漏就会把输入中的拼音截断或拆开表情。评论框、聊天输入栏则需要随内容增高、到几行后改为滚动。两项能力在 `1.0.8` 起提供。
-
-#### Swift
-
-```swift
-import UIKit
-import TextForge
-
-func configureCommentInput(_ input: TextForgeTextView, counter: UILabel) {
-    input.maximumTextLength = 200
-    input.onTextChange = { text in
-        counter.text = "\((text as NSString).length)/200"
-    }
-    input.onTextLimitReached = {
-        showToast("最多输入 200 个字")
-    }
-
-    // 1 行起步，最多 5 行，之后在框内滚动。自动布局下不需要高度约束。
-    input.minimumNumberOfLines = 1
-    input.maximumNumberOfLines = 5
-    // 用 frame 布局时在这里更新高度：
-    input.onPreferredHeightChange = { [weak input] height in
-        input?.frame.size.height = height
-    }
-}
-```
-
-#### Objective-C
-
-```objc
-@import UIKit;
-@import TextForge;
-
-static void ConfigureCommentInput(TextForgeTextView *input, UILabel *counter) {
-    input.maximumTextLength = 200;
-    input.onTextChange = ^(NSString *text) {
-        counter.text = [NSString stringWithFormat:@"%lu/200", (unsigned long)text.length];
-    };
-    input.onTextLimitReached = ^{
-        ShowToast(@"最多输入 200 个字");
-    };
-
-    input.minimumNumberOfLines = 1;
-    input.maximumNumberOfLines = 5;
-    __weak TextForgeTextView *weakInput = input;
-    input.onPreferredHeightChange = ^(CGFloat height) {
-        CGRect frame = weakInput.frame;
-        frame.size.height = height;
-        weakInput.frame = frame;
-    };
-}
-```
-
-- **注意事项**：
-  - 字数按 `NSString` 的 UTF-16 长度计，与 `text.length` 一致：一个汉字计 1，多数表情计 2 或更多。超出时截掉的是本次新输入里放不下的部分，原有文字和光标位置不变；放不下一个完整的表情时整个去掉。
-  - 粘贴同样处理：粘贴到中间或替换选区时，截掉的是粘贴内容的尾部，前后原有文字不动，光标停在保留下来的粘贴内容之后。粘贴几万字只做一次线性比较。
-  - 拼音组字期间不截断，候选字上屏后再处理。直接给 `text`、`attributedText` 赋值不受上限约束；这样赋进来的正文已经超过上限时，用户不能再加长，但可以删除和缩短。
-  - 发生截断时：`onTextChange` 只收到截断后的正文；宿主的 `textViewDidChange:` 会先收到一次超长的正文、再收到一次截断后的正文，计数显示建议放在 `onTextChange` 里；撤销记录会被清空。
-  - 一次粘贴很多行时，高度直接到最多行数并滚到光标处。正文很长时建议设置 `maximumNumberOfLines`：有上限时每次按键只看开头一段就能判断，只设最少行数则每次都要量全文。
-  - 高度自适应在两个行数都为 0 时关闭。开启后由输入框接管 `isScrollEnabled`，`preferredHeight` 含上下 `textContainerInset`，按当前宽度计算，宽度变化后自动更新。
-
 ## 独立示例与自动化验证
 
-[`Examples/Swift`](Examples/Swift) 与 [`Examples/ObjectiveC`](Examples/ObjectiveC) 分别提供引用根目录 Swift Package 的独立 Xcode 工程，可直接打开运行查看。
+想直接动手？打开 [Swift 或 Objective-C 示例 App](docs/recipes.md)，从菜单进入信息流、HTML 文章页或评论输入栏。
 
-可以通过仓库内的验证脚本在已启动的 iOS 模拟器上自动编译 `TextForge`、Swift 与 Objective-C 示例工程并运行端到端行为断言：
+**验证示例行为。** 在已启动的模拟器上编译并运行两个独立 App，执行原有的回归断言和三个场景的自检：
 
 ```bash
 bash scripts/verify-ios.sh booted
@@ -1448,16 +1601,24 @@ bash scripts/verify-ios.sh booted
 # bash scripts/verify-ios.sh <booted-simulator-udid>
 ```
 
-单元测试用 XCTest 编写，放在 [`Tests/TextForgeTests`](Tests/TextForgeTests)，同样在模拟器上运行，不需要宿主 App：
+**运行单元测试。** [`Tests/TextForgeTests`](Tests/TextForgeTests) 中的 XCTest 覆盖了系统 `UILabel` 对照、命中与选区、HTML 图片和输入框等行为，在模拟器上运行：
 
 ```bash
 bash scripts/test-ios.sh booted
 # 等价于：xcodebuild test -scheme TextForge -destination 'platform=iOS Simulator,id=<UDID>'
 ```
 
-单元测试覆盖与系统 `UILabel` 的逐行像素对照（行高、段落样式、限行与限高）、多行缩字、基线锚点、选区收起与菜单扩展、VoiceOver 链接转子、自定义绘制和调试叠层、HTML 图片的声明尺寸，以及输入框的字数上限和高度自适应。
+**检查 README。** 用 Xcode 和 Python 3 编译文档中的 Swift（Swift 6 模式）、Objective-C 和安装示例，并核对图与章节。不需要启动模拟器：
 
-示例脚本验证覆盖：内边距与图文测量、字/行/段距与固定行高对齐、圆角胶囊与双向混排水平间距、附件内容模式 Retina 缩放、按视口惰性实例化 `UIView` 附件、链接热区外扩、排除路径防末行回流、按词拖选与手柄绘制、长按拷贝菜单、VoiceOver 自定义操作、HTML 阅读样式及多图批更新、滚动列表等价 `TextForgeListItem` 并发复用与预算分离，以及 `TextForgeTextView` 在第一响应者下的组字/粘贴/剪切裁剪和 `updateTextAttributes` 就地刷新。
+```bash
+python3 scripts/verify-readme.py
+```
+
+**重生成配图。** 改了示例或排版效果时，在已启动的模拟器上运行：
+
+```bash
+bash scripts/render-readme-images.sh booted
+```
 
 ---
 

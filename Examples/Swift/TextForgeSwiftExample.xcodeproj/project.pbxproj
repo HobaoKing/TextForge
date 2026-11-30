@@ -10,6 +10,7 @@
 		23AB09C76DBEFF91CC63232F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04A5823B350A3C1DD99DA884 /* Foundation.framework */; };
 		6D64F3A5C8A01CD2D3B33C89 /* TextForge in Frameworks */ = {isa = PBXBuildFile; productRef = 87AA51F091B7FC9877BCEAFC /* TextForge */; };
 		CF662D8601EABAA479D39F61 /* Example.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816898FAC63117811CADC770 /* Example.swift */; };
+		7A77F48BAED445A8BEC43B27 /* Recipes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9145C2C040E54594AC118975 /* Recipes.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -17,6 +18,7 @@
 		7EC90F048776BC41DA2E22AE /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = ../Info.plist; sourceTree = "<group>"; };
 		816898FAC63117811CADC770 /* Example.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Example.swift; sourceTree = "<group>"; };
 		9AFDB41CE95C1C821BD53C89 /* TextForgeSwiftExample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TextForgeSwiftExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9145C2C040E54594AC118975 /* Recipes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recipes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -62,6 +64,7 @@
 				BAF5C65517AEC8EF02B2272D /* Products */,
 				6C8F62130B1D8BB5EB85C7E4 /* Frameworks */,
 				816898FAC63117811CADC770 /* Example.swift */,
+				9145C2C040E54594AC118975 /* Recipes.swift */,
 				7EC90F048776BC41DA2E22AE /* Info.plist */,
 			);
 			sourceTree = "<group>";
@@ -137,6 +140,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF662D8601EABAA479D39F61 /* Example.swift in Sources */,
+				7A77F48BAED445A8BEC43B27 /* Recipes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

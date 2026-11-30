@@ -40,37 +40,45 @@ prepare_app Swift
 prepare_app ObjectiveC
 # 模拟宿主移除未引用动态库的链接配置，确认两种语言调用 HTML 分类时 WebKit 都实际可用。
 xcrun --sdk iphonesimulator swiftc -target "$target" -sdk "$sdk" -parse-as-library -I "$products_dir" \
-    -Xlinker -dead_strip_dylibs -framework WebKit "$repo_dir/Examples/Swift/Example.swift" "$library" -o "$scratch_dir/Swift.app/Swift"
-xcrun --sdk iphonesimulator clang -target "$target" -fmodules -fobjc-arc \
-    -fmodule-map-file="$module_maps/TextForge.modulemap" \
-    -c "$repo_dir/Examples/ObjectiveC/main.m" -o "$scratch_dir/ObjectiveC.o"
+    -Xlinker -dead_strip_dylibs -framework WebKit "$repo_dir/Examples/Swift/Example.swift" \
+    "$repo_dir/Examples/Swift/Recipes.swift" "$library" -o "$scratch_dir/Swift.app/Swift"
+for file in main Recipes; do
+    xcrun --sdk iphonesimulator clang -target "$target" -fmodules -fobjc-arc \
+        -fmodule-map-file="$module_maps/TextForge.modulemap" \
+        -c "$repo_dir/Examples/ObjectiveC/$file.m" -o "$scratch_dir/$file.o"
+done
 xcrun --sdk iphonesimulator swiftc -target "$target" -sdk "$sdk" -framework UIKit -framework Foundation -Xlinker -dead_strip_dylibs -framework WebKit \
-    "$scratch_dir/ObjectiveC.o" "$library" -o "$scratch_dir/ObjectiveC.app/ObjectiveC"
+    "$scratch_dir/main.o" "$scratch_dir/Recipes.o" "$library" -o "$scratch_dir/ObjectiveC.app/ObjectiveC"
 
-# 运行独立样例，读取应用沙盒内的断言结果，避免误把进程启动当作交互验收。
-verify_app() {
-    local variant="$1" bundle_id="dev.textforge.verification.$1"
+# 每次启动都读取断言结果；进程能启动不代表场景通过。
+verify_run() {
+    local variant="$1" bundle_id="dev.textforge.verification.$1" name="$2"
+    shift 2
     local container result attempt
-    xcrun simctl install "$device" "$scratch_dir/$variant.app"
     container="$(xcrun simctl get_app_container "$device" "$bundle_id" data)"
     result="$container/Documents/result.txt"
     rm -f "$result"
-    xcrun simctl launch --terminate-running-process "$device" "$bundle_id" --verify
+    xcrun simctl launch --terminate-running-process "$device" "$bundle_id" "$@"
     for ((attempt = 0; attempt < 100; attempt++)); do
         [[ ! -f "$result" ]] || break
         sleep 0.25
     done
     if [[ ! -f "$result" ]]; then
-        echo "$variant example did not report a result." >&2
+        echo "$variant $name did not report a result." >&2
         return 1
     fi
     if [[ "$(cat "$result")" != PASS ]]; then
-        echo "$variant example failed:" >&2
+        echo "$variant $name failed:" >&2
         cat "$result" >&2
         return 1
     fi
-    echo "$variant example: PASS"
+    echo "$variant $name: PASS"
 }
 
-verify_app Swift
-verify_app ObjectiveC
+for variant in Swift ObjectiveC; do
+    xcrun simctl install "$device" "$scratch_dir/$variant.app"
+    verify_run "$variant" example --verify
+    for recipe in feed article composer; do
+        verify_run "$variant" "$recipe" "--recipe-$recipe" --verify-recipe
+    done
+done

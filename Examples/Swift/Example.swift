@@ -22,7 +22,11 @@ final class ExampleScene: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        window.rootViewController = ExampleViewController()
+        if ProcessInfo.processInfo.arguments.contains("--verify") {
+            window.rootViewController = ExampleViewController()
+        } else {
+            window.rootViewController = UINavigationController(rootViewController: Recipe.selected?.makeScreen() ?? RecipeMenu(style: .insetGrouped))
+        }
         window.makeKeyAndVisible()
         self.window = window
     }
