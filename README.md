@@ -1,12 +1,17 @@
 # TextForge
 
 ![iOS 15+](https://img.shields.io/badge/iOS-15%2B-007AFF?style=flat-square)
-![Swift 6 & Objective-C](https://img.shields.io/badge/Language-Swift%206%20%7C%20Objective--C-F05138?style=flat-square)
+![Pure Swift 6](https://img.shields.io/badge/Core-Pure%20Swift%206-F05138?style=flat-square)
+![Swift & Objective-C](https://img.shields.io/badge/Interop-Swift%20%26%20Objective--C-0A84FF?style=flat-square)
 ![Swift Package Manager](https://img.shields.io/badge/SPM-Compatible-4BC51D?style=flat-square)
 ![Zero 3rd-Party Dependencies](https://img.shields.io/badge/Dependencies-None%20(UIKit%20%C2%B7%20WebKit%20%C2%B7%20libxml2)-5856D6?style=flat-square)
 ![Apache 2.0 License](https://img.shields.io/badge/License-Apache--2.0-lightgrey?style=flat-square)
 
-TextForge 是面向 iOS 15+ 的 UIKit 富文本组件库，专注于替代 `YYLabel` / `YYTextView` 并扩展原生 `UILabel` / `UITextView`。**零第三方依赖**（仅链接系统 `UIKit`、`WebKit` 与 `libxml2`），原生支持 **Swift 6 严格并发（`@MainActor`）与 Objective-C**；核心命名与用法贴近 `YYText`，**老项目可按页面低成本快速切换**，同时在普通纯文本与键盘编辑态保持系统原生的绘制、基线对齐、Dynamic Type、VoiceOver 与拼音输入法体验。
+**iOS 15+ UIKit 富文本标签与输入框** — `UILabel` / `UITextView` 与 `YYLabel` / `YYTextView` 的现代替代方案
+
+- **100% 纯 Swift 实现，双语言无缝接入**：源码全量采用纯 Swift（支持 Swift 6 严格并发）编写，无历史混编包袱；同时公开接口完整导出给 Objective-C，**Swift 新项目、混编工程以及 Objective-C 老项目都能直接引入使用**。
+- **零第三方依赖，低成本替换 `YYText`**：仅依赖系统 `UIKit`、`WebKit` 与 `libxml2`。核心概念贴近 `YYLabel` / `YYTextView`，**老项目可按页面渐进迁移，无需推翻原有业务模型**。
+- **日常走系统，复杂才接管**：普通纯文本与键盘编辑沿用系统原生绘制、基线对齐、Dynamic Type、VoiceOver 和拼音输入法；需要图文混排、局部点击、展开全文、选区菜单、输入高亮或列表异步缓存时，再由 TextForge 接管。
 
 [快速上手](#快速上手) · [能力与 YYText 切换对照](#核心能力与-yytext-切换对照) · [安装](#安装) · [核心场景](#核心场景按使用频率排序) · [完整图文指南](docs/guide.md) · [整页可运行示例](docs/recipes.md)
 
@@ -50,7 +55,7 @@ TextForge 是面向 iOS 15+ 的 UIKit 富文本组件库，专注于替代 `YYLa
 
 ## 快速上手
 
-下面两段代码覆盖了约 80% 业务接入时的常见场景：第一段是信息流里的**动态正文标签**，第二段是底部的**评论输入框**。完整上下文与 Objective-C 对等写法均在 [完整图文指南](docs/guide.md)。
+下面两个高频场景直接覆盖了大多数页面的接入需求：第一段是信息流里的**动态正文标签**，第二段是底部的**评论输入框**。完整上下文与 Objective-C 对等写法见 [完整图文指南](docs/guide.md)。
 
 ### 1. 信息流正文标签（内边距 + 局部点击 + 展开全文）
 
@@ -201,7 +206,7 @@ let package = Package(
 
 ### 1. 替换 `UILabel`：间距、防撑高、缩字与基线对齐
 
-最常最先落地的场景：不用为了留内边距再套一层容器视图，也不用担心大表情把单行撑高，且普通纯文本可直接保持与系统 `UILabel` 一致的行高和首行基线。
+零改造成本的第一站：加内边距不用外包一层视图，插大表情不会把单行撑高，纯文本的行高和首行基线也和系统 `UILabel` 保持一致。
 
 <img src="docs/images/1.1-spacing.png" width="420" alt="系统 UILabel 与带内边距和行段距的 TextForgeLabel 对比">
 
@@ -212,7 +217,7 @@ let package = Package(
 
 ### 2. 交互、展开全文与自由选区
 
-社交动态、用户协议和评论区的高频交互需求：局部高亮带按压态、扩大过小热区、长文末行「…展开全文」、以及像系统一样长按按词拖选并附加「引用」等自定义菜单。
+解决富文本交互痛点：局部文字点击与扩大热区、长文末尾「…展开全文」、以及长按拖选弹出「引用」等自定义菜单。
 
 <img src="docs/images/2.1-highlight.png" width="420" alt="扩大热区范围与按住高亮态效果">
 
@@ -222,7 +227,7 @@ let package = Package(
 
 ### 3. 评论与发帖输入框（`TextForgeTextView`）
 
-保留系统键盘、`UITextViewDelegate` 和中文拼音输入法体验，专治输入框场景下的四个常见痛点：组字期乱回调、改颜色跳光标、Emoji 截断成乱码以及手动算高度。
+沿用系统键盘与 `UITextViewDelegate`，专门解决输入法组字期乱回调、改颜色跳光标、Emoji 被截断成乱码和手动算高度这四个常见痛点。
 
 <img src="docs/images/3.2-text-limit.png" width="420" alt="输入超出 UTF-16 上限后安全截断并保留完整表情">
 
@@ -232,7 +237,7 @@ let package = Package(
 
 ### 4. 图文混排与行内元素
 
-适合用户昵称旁的认证徽章、行内「关注」按钮、以及「置顶」「精选」圆角标签，同时保证复制和 VoiceOver 读屏不会读出空白占位符。
+把认证徽章、可点「关注」按钮和「置顶」圆角标签直接放进正文里，同时让复制和 VoiceOver 读屏都能正确拿到替代文本。
 
 <img src="docs/images/4.4-pill.png" width="420" alt="行内圆角描边标签与双向混排间距">
 
@@ -243,7 +248,7 @@ let package = Package(
 
 ### 5. 长列表异步排版与缓存
 
-避免长文本在主线程测高与绘制造成信息流掉帧，解决首次进屏未预取时的冷启动零高问题与 Cell 快速滑动复用串行问题。
+让预取、测高和显示共用同一份结果，避免长文在主线程卡顿掉帧，也解决首屏未预取时的零高度和快速滑动复用错乱问题。
 
 <img src="docs/images/5.2-list-cache.png" width="420" alt="列表多级缓存共用测高与截断布局">
 
@@ -252,7 +257,7 @@ let package = Package(
 
 ### 6. HTML 富文本与图文文章
 
-用原生 `TextForgeLabel` 承接通知公告或图文长文章，比直接嵌 `WKWebView` 更轻、更好控制首屏高度，且支持宿主接管图片下载缓存。
+用原生 `TextForgeLabel` 承接通知公告或图文长文章，比直接嵌 `WKWebView` 更轻、更好控制首屏高度，且支持宿主接管图片下载与缓存。
 
 <img src="docs/images/6.2-html-reading.png" width="420" alt="应用阅读样式与宿主加载图片后的 HTML 文章效果">
 
@@ -261,7 +266,7 @@ let package = Package(
 
 ### 7. 进阶排版、自绘装饰与调试
 
-满足头像环绕、搜索词高亮矩形查询、定制下划线/荧光笔以及排版问题排查等进阶需求。
+按需扩展底层能力：头像文字环绕、搜索词矩形定位、自定义荧光笔与下划线，以及可视化排版调试线。
 
 <img src="docs/images/7.3-drawing.png" width="420" alt="自定义跨行荧光笔底色与指定线宽的红色下划线">
 
@@ -294,7 +299,7 @@ let package = Package(
 
 ## 设计参考与致谢
 
-TextForge 最初源于替换项目中对 [YYText](https://github.com/ibireme/YYText)（`YYLabel` / `YYTextView`）的依赖；在架构与细节打磨过程中参考了以下开源项目（仅作设计参考，非安装依赖）：
+TextForge 的设计出发点来自 [YYText](https://github.com/ibireme/YYText)（`YYLabel` / `YYTextView`），并在架构与细节上参考了以下开源项目（仅作设计参考，不引入任何外部依赖）：
 
 - [Litext 3.6.7](https://github.com/Lakr233/Litext/tree/3.6.7)：原生视图附件与文本混排机制。
 - [STULabel 0.8.12](https://github.com/stephan-tolksdorf/STULabel/tree/0.8.12)：行距、基线与截断布局思路。
