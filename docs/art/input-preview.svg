@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="144" viewBox="0 0 360 144">
+  <title>TextForgeTextView：话题高亮与输入计数</title>
+  <rect x=".5" y=".5" width="359" height="143" rx="15" fill="#12263a" stroke="#42617b"/>
+  <rect x="16" y="12" width="24" height="24" rx="7" fill="#163f49"/>
+  <path d="M25 19h6m-3 0v10m-3 0h6" fill="none" stroke="#80e5d3" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="49" y="29" fill="#f1f6fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="600">TextForgeTextView</text>
+  <rect x="12" y="46" width="336" height="86" rx="10" fill="#f4f8fc"/>
+  <rect x="22.5" y="55.5" width="315" height="52" rx="7" fill="#fff" stroke="#9fb6c8"/>
+  <text x="33" y="76" fill="#132840" font-family="system-ui, -apple-system, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="15"><tspan fill="#07589f" font-weight="650">#周末#</tspan> 去海边走走<tspan x="33" y="96">带一台相机。</tspan></text>
+  <path d="M126 83v15" stroke="#07589f" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="25" y="124" fill="#3b4d62" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">17 / 80 · UTF-16</text>
+  <text x="333" y="124" text-anchor="end" fill="#07589f" font-family="system-ui, -apple-system, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12" font-weight="650">发送</text>
+</svg>

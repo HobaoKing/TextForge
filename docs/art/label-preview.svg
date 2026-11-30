@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="144" viewBox="0 0 360 144">
+  <title>TextForgeLabel：行内标签与展开全文</title>
+  <rect x=".5" y=".5" width="359" height="143" rx="15" fill="#12263a" stroke="#42617b"/>
+  <rect x="16" y="12" width="24" height="24" rx="7" fill="#163f49"/>
+  <path d="M23 20h10m-10 4h10m-10 4h6" fill="none" stroke="#80e5d3" stroke-width="1.6" stroke-linecap="round"/>
+  <text x="49" y="29" fill="#f1f6fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="600">TextForgeLabel</text>
+  <rect x="12" y="46" width="336" height="86" rx="10" fill="#f4f8fc"/>
+  <g font-family="system-ui, -apple-system, PingFang SC, Noto Sans CJK SC, sans-serif">
+    <rect x="26" y="60" width="44" height="24" rx="6" fill="#d4eee9"/>
+    <text x="48" y="77" text-anchor="middle" fill="#12615b" font-size="13" font-weight="650">精选</text>
+    <text x="80" y="78" fill="#132840" font-size="17" font-weight="650">周末去海边走走</text>
+    <text x="26" y="108" fill="#3b4d62" font-size="15">沿着步道，穿过松林…</text>
+    <text x="324" y="108" text-anchor="end" fill="#07589f" font-size="15" font-weight="650">展开全文</text>
+  </g>
+</svg>
