@@ -533,12 +533,37 @@ final class Gallery {
     /// 一格内容：可选的小标题和一个已经定好尺寸的视图。
     typealias Panel = (caption: String?, view: UIView)
 
-    /// 卡片内容区的宽度，单位为点。
-    static let width: CGFloat = 323
+    /// 卡片内容区的宽度，单位为点（配合 398pt 手机屏幕宽度）。
+    static let width: CGFloat = 350
     private let host: UIView
     private let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private var failures: [String] = []
     private let panelColor = UIColor(red: 0.94, green: 0.96, blue: 0.98, alpha: 1)
+
+    private static let screenTitles: [String: String] = [
+        "1.1-spacing": "间距与内边距",
+        "1.2-fixed-line-height": "固定行高与垂直对齐",
+        "1.3-shrink": "单行与多行缩字",
+        "1.4-uilabel-parity": "UILabel 基线与行高一致",
+        "2.1-highlight": "局部点击与扩大热区",
+        "2.2-truncation": "尾部截断与展开全文",
+        "2.3-selection": "长按选区与菜单",
+        "3.1-placeholder-highlight": "占位与就地高亮",
+        "3.2-text-limit": "UTF-16 字数上限",
+        "3.3-auto-height": "输入框高度自适应",
+        "4.1-image-attachment": "行内图片与裁切",
+        "4.2-view-attachment": "行内视图与惰性加载",
+        "4.3-attachment-text": "附件复制与朗读文本",
+        "4.4-pill": "行内圆角标签",
+        "5.1-async": "后台异步预排版",
+        "5.2-list-cache": "列表多级缓存",
+        "6.1-html": "HTML 片段转换",
+        "6.2-html-reading": "阅读样式与图片加载",
+        "7.1-exclusion": "文字环绕避让",
+        "7.2-layout-query": "离屏排版与几何查询",
+        "7.3-drawing": "自定义绘制装饰",
+        "7.4-debug": "排版调试叠层",
+    ]
 
     init(host: UIView) { self.host = host }
 
@@ -553,20 +578,58 @@ final class Gallery {
         return view
     }
 
-    /// 把若干行内容排进白色圆角卡片，挂到窗口里渲染成 2x PNG 写入沙盒。每行的各格等宽并排。
+    /// 把若干行内容排进白色圆角卡片并套上精致 iPhone 外壳，渲染成 2x PNG 写入沙盒。
     /// prepare 在内容就位后、截图前执行，用于需要标签已在窗口里才能做的事（如建立选区）。
     private func save(_ name: String, _ rows: [[Panel]], prepare: (() -> Void)? = nil) async {
-        let inset: CGFloat = 12, padding: CGFloat = 14, gap: CGFloat = 12
+        let padding: CGFloat = 14, gap: CGFloat = 12
+        let screenInset: CGFloat = 12
+        let outerRim: CGFloat = 3.5
+        let innerGlass: CGFloat = 7.5
+        let outerMargin: CGFloat = 16
+        let statusBarHeight: CGFloat = 48
+        let navBarHeight: CGFloat = 38
+        let homeBarHeight: CGFloat = 26
+
         let canvas = UIView()
-        canvas.backgroundColor = UIColor(red: 0.91, green: 0.94, blue: 0.98, alpha: 1)
+        canvas.backgroundColor = UIColor(red: 0.965, green: 0.973, blue: 0.984, alpha: 1)
+
         let card = UIView()
         card.backgroundColor = .white
-        card.layer.cornerRadius = 14
-        card.layer.borderWidth = 1
-        card.layer.borderColor = UIColor(red: 0.84, green: 0.88, blue: 0.94, alpha: 1).cgColor
-        canvas.addSubview(card)
+        card.layer.cornerRadius = 16
+        card.layer.borderWidth = 0.5
+        card.layer.borderColor = UIColor(red: 0.85, green: 0.88, blue: 0.93, alpha: 1).cgColor
+        card.layer.shadowColor = UIColor(red: 0.08, green: 0.12, blue: 0.22, alpha: 1).cgColor
+        card.layer.shadowOpacity = 0.05
+        card.layer.shadowOffset = CGSize(width: 0, height: 2)
+        card.layer.shadowRadius = 6
+
+        let screen = UIView()
+        screen.backgroundColor = UIColor(red: 0.949, green: 0.953, blue: 0.969, alpha: 1)
+        screen.layer.cornerRadius = 38
+        screen.layer.masksToBounds = true
+
+        // 内层纯黑玻璃边框
+        let innerBezel = UIView()
+        innerBezel.backgroundColor = UIColor(red: 0.04, green: 0.045, blue: 0.055, alpha: 1)
+        innerBezel.layer.cornerRadius = 45.5
+        innerBezel.layer.borderWidth = 0.8
+        innerBezel.layer.borderColor = UIColor(white: 0.22, alpha: 0.8).cgColor
+
+        // 外层钛金属质感边框
+        let phone = GradientRimView()
+        phone.layer.cornerRadius = 49
+        phone.layer.shadowColor = UIColor(red: 0.06, green: 0.09, blue: 0.16, alpha: 1).cgColor
+        phone.layer.shadowOpacity = 0.22
+        phone.layer.shadowOffset = CGSize(width: 0, height: 14)
+        phone.layer.shadowRadius = 24
+
+        canvas.addSubview(phone)
+        phone.addSubview(innerBezel)
+        innerBezel.addSubview(screen)
+        screen.addSubview(card)
         // 先挂进窗口再放内容：已经在窗口里的输入框和标签换父视图时不会经历离开窗口。
         host.addSubview(canvas)
+
         var y = padding
         for row in rows {
             let width = floor((Self.width - gap * CGFloat(row.count - 1)) / CGFloat(row.count))
@@ -575,14 +638,14 @@ final class Gallery {
                 let x = padding + CGFloat(index) * (width + gap)
                 var top = y
                 if let caption = panel.caption {
-                    let label = UILabel(frame: CGRect(x: x, y: top, width: width, height: 15))
-                    label.font = .systemFont(ofSize: 11, weight: .semibold)
-                    label.textColor = UIColor(red: 0.26, green: 0.32, blue: 0.43, alpha: 1)
+                    let label = UILabel(frame: CGRect(x: x, y: top, width: width, height: 17))
+                    label.font = .systemFont(ofSize: 12.5, weight: .semibold)
+                    label.textColor = UIColor(red: 0.23, green: 0.29, blue: 0.40, alpha: 1)
                     label.adjustsFontSizeToFitWidth = true
-                    label.minimumScaleFactor = 0.8
+                    label.minimumScaleFactor = 0.78
                     label.text = caption
                     card.addSubview(label)
-                    top += 21
+                    top += 23
                 }
                 panel.view.frame.origin = CGPoint(x: x, y: top)
                 card.addSubview(panel.view)
@@ -590,8 +653,33 @@ final class Gallery {
             }
             y += rowHeight + padding
         }
-        card.frame = CGRect(x: inset, y: inset, width: Self.width + 2 * padding, height: y)
-        canvas.frame = CGRect(x: 0, y: 0, width: card.frame.width + 2 * inset, height: y + 2 * inset)
+
+        let cardWidth = Self.width + 2 * padding
+        let screenWidth = cardWidth + 2 * screenInset
+        let topChromeH = statusBarHeight + navBarHeight
+        // 保证最小屏幕高度使手机外壳始终维持修长比例，避免矮内容被压成扁饼
+        let minBodyHeight: CGFloat = 290
+        let contentBlockH = max(y + 24, minBodyHeight)
+        let cardY = topChromeH + floor((contentBlockH - y) / 2)
+        card.frame = CGRect(x: screenInset, y: cardY, width: cardWidth, height: y)
+
+        let screenHeight = topChromeH + contentBlockH + homeBarHeight
+        screen.frame = CGRect(x: innerGlass, y: innerGlass, width: screenWidth, height: screenHeight)
+
+        let innerW = screenWidth + 2 * innerGlass
+        let innerH = screenHeight + 2 * innerGlass
+        innerBezel.frame = CGRect(x: outerRim, y: outerRim, width: innerW, height: innerH)
+
+        let phoneWidth = innerW + 2 * outerRim
+        let phoneHeight = innerH + 2 * outerRim
+        phone.frame = CGRect(x: outerMargin, y: outerMargin, width: phoneWidth, height: phoneHeight)
+        canvas.frame = CGRect(x: 0, y: 0, width: phoneWidth + 2 * outerMargin, height: phoneHeight + 2 * outerMargin)
+
+        // 手机外壳状态栏、灵动岛、导航栏与底部指示条
+        addPhoneChrome(to: screen, width: screenWidth, height: screenHeight, statusBarHeight: statusBarHeight,
+                       navBarHeight: navBarHeight, title: Self.screenTitles[name] ?? name)
+        addSideButtons(to: canvas, phoneFrame: phone.frame)
+
         canvas.layoutIfNeeded()
         prepare?()
         // 视图附件、选区手柄和输入框的文字都在布局后才就位。
@@ -609,6 +697,96 @@ final class Gallery {
             try data.write(to: directory.appendingPathComponent(name + ".png"))
         } catch {
             failures.append("\(name): \(error)")
+        }
+    }
+
+    private func addPhoneChrome(
+        to screen: UIView,
+        width: CGFloat,
+        height: CGFloat,
+        statusBarHeight: CGFloat,
+        navBarHeight: CGFloat,
+        title: String
+    ) {
+        let headerBg = UIView(frame: CGRect(x: 0, y: 0, width: width, height: statusBarHeight + navBarHeight))
+        headerBg.backgroundColor = UIColor(white: 1, alpha: 0.96)
+        screen.insertSubview(headerBg, at: 0)
+
+        let timeLabel = UILabel(frame: CGRect(x: 32, y: 15, width: 48, height: 18))
+        timeLabel.text = "9:41"
+        timeLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        timeLabel.textColor = .label
+        headerBg.addSubview(timeLabel)
+
+        let island = UIView(frame: CGRect(x: (width - 92) / 2, y: 11, width: 92, height: 25))
+        island.backgroundColor = .black
+        island.layer.cornerRadius = 12.5
+        let lens = UIView(frame: CGRect(x: 70, y: 7.5, width: 10, height: 10))
+        lens.backgroundColor = UIColor(red: 0.08, green: 0.12, blue: 0.22, alpha: 1)
+        lens.layer.cornerRadius = 5
+        lens.layer.borderWidth = 1
+        lens.layer.borderColor = UIColor(white: 0.16, alpha: 1).cgColor
+        island.addSubview(lens)
+        headerBg.addSubview(island)
+
+        let statusIcons = UIImageView(frame: CGRect(x: width - 92, y: 16, width: 64, height: 16))
+        statusIcons.image = renderStatusIcons(size: statusIcons.bounds.size)
+        headerBg.addSubview(statusIcons)
+
+        let titleLabel = UILabel(frame: CGRect(x: 24, y: statusBarHeight + 4, width: width - 48, height: 26))
+        titleLabel.text = title
+        titleLabel.font = .systemFont(ofSize: 16, weight: .semibold)
+        titleLabel.textColor = .label
+        titleLabel.textAlignment = .center
+        titleLabel.adjustsFontSizeToFitWidth = true
+        titleLabel.minimumScaleFactor = 0.85
+        headerBg.addSubview(titleLabel)
+
+        let separator = UIView(frame: CGRect(x: 0, y: statusBarHeight + navBarHeight - 0.5, width: width, height: 0.5))
+        separator.backgroundColor = UIColor.separator.withAlphaComponent(0.35)
+        headerBg.addSubview(separator)
+
+        let homeIndicator = UIView(frame: CGRect(x: (width - 122) / 2, y: height - 13, width: 122, height: 4.5))
+        homeIndicator.backgroundColor = UIColor.label.withAlphaComponent(0.75)
+        homeIndicator.layer.cornerRadius = 2.25
+        screen.addSubview(homeIndicator)
+    }
+
+    private func addSideButtons(to canvas: UIView, phoneFrame: CGRect) {
+        let buttonColor = UIColor(red: 0.36, green: 0.39, blue: 0.45, alpha: 1)
+        let leftHeights: [(CGFloat, CGFloat)] = [(104, 22), (140, 40), (190, 40)]
+        for (offsetY, h) in leftHeights {
+            guard offsetY + h < phoneFrame.height - 46 else { continue }
+            let btn = UIView(frame: CGRect(x: phoneFrame.minX - 2, y: phoneFrame.minY + offsetY, width: 2, height: h))
+            btn.backgroundColor = buttonColor
+            btn.layer.cornerRadius = 1
+            canvas.addSubview(btn)
+        }
+        if 220 < phoneFrame.height - 46 {
+            let power = UIView(frame: CGRect(x: phoneFrame.maxX, y: phoneFrame.minY + 156, width: 2, height: 56))
+            power.backgroundColor = buttonColor
+            power.layer.cornerRadius = 1
+            canvas.addSubview(power)
+        }
+    }
+
+    private func renderStatusIcons(size: CGSize) -> UIImage {
+        UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor.label.setFill()
+            for idx in 0..<4 {
+                let barHeight = CGFloat(4 + idx * 2)
+                UIBezierPath(roundedRect: CGRect(x: CGFloat(idx) * 4.2, y: 12 - barHeight, width: 2.6, height: barHeight), cornerRadius: 1).fill()
+            }
+            if let wifi = UIImage(systemName: "wifi")?.withTintColor(.label, renderingMode: .alwaysOriginal) {
+                wifi.draw(in: CGRect(x: 20, y: 1.5, width: 15, height: 12.5))
+            }
+            let batteryOutline = UIBezierPath(roundedRect: CGRect(x: 39, y: 2.5, width: 21, height: 10.5), cornerRadius: 2.8)
+            batteryOutline.lineWidth = 1.1
+            UIColor.label.withAlphaComponent(0.4).setStroke()
+            batteryOutline.stroke()
+            UIColor.label.setFill()
+            UIBezierPath(roundedRect: CGRect(x: 41, y: 4.5, width: 16, height: 6.5), cornerRadius: 1.4).fill()
+            UIBezierPath(roundedRect: CGRect(x: 61, y: 5.5, width: 1.8, height: 4.5), cornerRadius: 0.9).fill()
         }
     }
 
@@ -744,10 +922,10 @@ final class Gallery {
         original.frame = CGRect(x: 0, y: 0, width: 48, height: 24)
         let originalStage = UIView(frame: CGRect(x: 0, y: 0, width: half, height: 24))
         originalStage.addSubview(original)
-        await save("2.1-image-attachment", [[("原图 48×24", originalStage)],
+        await save("4.1-image-attachment", [[("原图 48×24", originalStage)],
                                             [("放进 28×28 的槽（橙色框）", fit(modes, width: Self.width))]])
 
-        // 2.2
+        // 4.2
         let button = UIButton(type: .system)
         button.setTitle("关注", for: .normal)
         button.titleLabel?.font = .boldSystemFont(ofSize: 12)
@@ -757,9 +935,9 @@ final class Gallery {
         let views = TextForgeLabel()
         views.numberOfLines = 0
         views.attributedText = makeViewAttachmentText(followButton: button, font: font)
-        await save("2.2-view-attachment", [[(nil, fit(views, width: Self.width))]])
+        await save("4.2-view-attachment", [[(nil, fit(views, width: Self.width))]])
 
-        // 2.3：下面两行是接口实际返回的字符串
+        // 4.3：下面两行是接口实际返回的字符串
         let seal = UIImage(systemName: "checkmark.seal.fill")!.withTintColor(.systemBlue, renderingMode: .alwaysOriginal)
         let text = makeBadgeText(icon: seal, font: font)
         let shown = TextForgeLabel()
@@ -769,13 +947,13 @@ final class Gallery {
         copied.textColor = .secondaryLabel
         copied.numberOfLines = 0
         copied.text = "复制得到：" + TextForgeAttachment.copyText(for: text) + "\n朗读内容：" + TextForgeAttachment.accessibilityText(for: text)
-        await save("2.3-attachment-text", [[("显示", fit(shown, width: Self.width))],
+        await save("4.3-attachment-text", [[("显示", fit(shown, width: Self.width))],
                                            [("copyText(for:) 与 accessibilityText(for:)", fit(copied, width: Self.width))]])
 
-        // 2.4
+        // 4.4
         let pills = TextForgeLabel()
         configurePillLabel(pills)
-        await save("2.4-pill", [[(nil, fit(pills, width: Self.width))]])
+        await save("4.4-pill", [[(nil, fit(pills, width: Self.width))]])
     }
 
     // MARK: 3
@@ -809,9 +987,9 @@ final class Gallery {
         } else {
             failures.append("3.1: pressed state unavailable")
         }
-        await save("3.1-highlight", [[("常态，虚线内都算点中", normal)], [("按住时", pressed)]])
+        await save("2.1-highlight", [[("常态，虚线内都算点中", normal)], [("按住时", pressed)]])
 
-        // 3.2
+        // 2.3
         let selectable = TextForgeLabel()
         configureSelectableLabel(selectable)
         fit(selectable, width: Self.width)
@@ -820,8 +998,8 @@ final class Gallery {
         stage.addSubview(selectable)
         let target = ((selectable.text ?? "") as NSString).range(of: "拖动两端的手柄")
         // 选区底色和手柄是标签的子视图，随标签一起渲染；标签进了窗口才能建立选区。
-        await save("3.2-selection", [[(nil, stage)]]) {
-            if !selectable.selectText(in: target) { self.failures.append("3.2: selection failed") }
+        await save("2.3-selection", [[(nil, stage)]]) {
+            if !selectable.selectText(in: target) { self.failures.append("2.3: selection failed") }
         }
         selectable.clearSelection()
     }
@@ -829,7 +1007,7 @@ final class Gallery {
     // MARK: 4
 
     private func render4() async {
-        // 4.1
+        // 2.2
         let collapsed = TextForgeLabel()
         configureReadMoreLabel(collapsed) {}
         let expanded = TextForgeLabel()
@@ -840,12 +1018,12 @@ final class Gallery {
             _ = action.actionHandler?(action)
         }
         if !expandedByAction || expanded.numberOfLines != 0 {
-            failures.append("4.1: read-more action did not expand")
+            failures.append("2.2: read-more action did not expand")
         }
-        await save("4.1-truncation", [[("收起：numberOfLines = 3", fit(collapsed, width: Self.width))],
+        await save("2.2-truncation", [[("收起：numberOfLines = 3", fit(collapsed, width: Self.width))],
                                       [("点击后：numberOfLines = 0", fit(expanded, width: Self.width))]])
 
-        // 4.2：头像是普通子视图，放在让出来的位置上
+        // 7.1：头像是普通子视图，放在让出来的位置上
         let wrapped = TextForgeLabel()
         configureWrappingLabel(wrapped)
         boxed(fit(wrapped, width: Self.width))
@@ -854,9 +1032,9 @@ final class Gallery {
         avatar.contentMode = .scaleAspectFill
         avatar.frame = CGRect(x: 12, y: 10, width: 64, height: 64)
         wrapped.addSubview(avatar)
-        await save("4.2-exclusion", [[(nil, wrapped)]])
+        await save("7.1-exclusion", [[(nil, wrapped)]])
 
-        // 4.3：叠加的行框、基线和关键词矩形都取自布局的查询结果
+        // 7.2：叠加的行框、基线和关键词矩形都取自布局的查询结果
         let body = NSAttributedString(
             string: "预排版把测量从控件里拿出来，可以查到每一行的范围、矩形和基线，也能查到任意一段文字在布局里的位置。",
             attributes: [.font: UIFont.systemFont(ofSize: 15)]
@@ -864,7 +1042,7 @@ final class Gallery {
         let keyword = "每一行的范围、矩形和基线"
         let measured = makeSearchPreview(text: body, keyword: keyword, width: Self.width)
         guard let layout = measured.textLayout else {
-            failures.append("4.3: search preview has no layout")
+            failures.append("7.2: search preview has no layout")
             return
         }
         boxed(measured)
@@ -886,14 +1064,14 @@ final class Gallery {
         baselines.lineWidth = 0.5
         measured.layer.addSublayer(frames)
         measured.layer.addSublayer(baselines)
-        await save("4.3-layout-query", [[("蓝框 lines[i].rect，红线 baseline，橙底 rects(forRange:)", measured)]])
+        await save("7.2-layout-query", [[("蓝框 lines[i].rect，红线 baseline，橙底 rects(forRange:)", measured)]])
 
-        // 4.4
+        // 7.3
         let drawn = TextForgeLabel()
         configureDecoratedLabel(drawn)
-        await save("4.4-drawing", [[(nil, fit(drawn, width: Self.width))]])
+        await save("7.3-drawing", [[(nil, fit(drawn, width: Self.width))]])
 
-        // 4.5
+        // 7.4
         let font = UIFont.systemFont(ofSize: 15)
         let mixed = NSMutableAttributedString(string: "调试叠层 ", attributes: [.font: font])
         mixed.append(NSAttributedString(string: "大号 Title ", attributes: [.font: UIFont.boldSystemFont(ofSize: 22)]))
@@ -904,7 +1082,7 @@ final class Gallery {
         debugged.numberOfLines = 0
         debugged.attributedText = mixed
         enableLayoutDebugging(for: debugged)
-        await save("4.5-debug", [[("蓝：行框　红：基线　绿：外接矩形　橙：附件槽", fit(debugged, width: Self.width))]])
+        await save("7.4-debug", [[("蓝：行框　红：基线　绿：外接矩形　橙：附件槽", fit(debugged, width: Self.width))]])
     }
 
     // MARK: 5
@@ -1024,9 +1202,9 @@ final class Gallery {
         _ = typed.becomeFirstResponder()
         typed.insertText("今天试了 #TextForge# 的输入框，@设计同学 来看看效果")
         typed.resignFirstResponder()
-        await save("7.1-placeholder-highlight", [[("没有内容时显示占位", boxed(empty))], [("输入后话题和提及变色", boxed(typed))]])
+        await save("3.1-placeholder-highlight", [[("没有内容时显示占位", boxed(empty))], [("输入后话题和提及变色", boxed(typed))]])
 
-        // 7.2：输入超出上限的文字，只留下前 20 个 UTF-16 代码单元
+        // 3.2：输入超出上限的文字，只留下前 20 个 UTF-16 代码单元
         let limited = TextForgeTextView(frame: CGRect(x: 0, y: 0, width: Self.width, height: 66))
         let counter = UILabel(frame: CGRect(x: 0, y: 70, width: Self.width, height: 16))
         counter.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
@@ -1047,11 +1225,11 @@ final class Gallery {
         limited.insertText(typedText)
         limited.resignFirstResponder()
         if (limited.text as NSString).length != 20 || counter.text != "20/20" || hint.text == nil {
-            failures.append("7.2: limit not enforced: \(limited.text ?? "")")
+            failures.append("3.2: limit not enforced: \(limited.text ?? "")")
         }
-        await save("7.2-text-limit", [[("输入长度为 \((typedText as NSString).length) 的内容后，只留下前 20", limitStage)]])
+        await save("3.2-text-limit", [[("输入长度为 \((typedText as NSString).length) 的内容后，只留下前 20", limitStage)]])
 
-        // 7.3：一行、三行、超过四行
+        // 3.3：一行、三行、超过四行
         var panels: [[Panel]] = []
         for (caption, lines) in [("1 行", 1), ("3 行", 3), ("7 行：停在 4 行的高度，框内滚动", 7)] {
             let input = TextForgeTextView(frame: CGRect(x: 0, y: 0, width: Self.width, height: 10))
@@ -1061,12 +1239,35 @@ final class Gallery {
             input.insertText((1...lines).map { "第 \($0) 行内容" }.joined(separator: "\n"))
             input.resignFirstResponder()
             input.layoutIfNeeded()
-            if input.frame.height != input.preferredHeight { failures.append("7.3: height \(input.frame.height) vs \(input.preferredHeight)") }
+            if input.frame.height != input.preferredHeight { failures.append("3.3: height \(input.frame.height) vs \(input.preferredHeight)") }
             panels.append([(caption + "，高 \(Int(input.preferredHeight)) 点", boxed(input))])
         }
-        await save("7.3-auto-height", panels)
+        await save("3.3-auto-height", panels)
         withExtendedLifetime(composer) {}
     }
+}
+
+/// 钛金属边框渐变层，让手机外壳更有真实机身质感。
+private final class GradientRimView: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        if let gradient = layer as? CAGradientLayer {
+            gradient.colors = [
+                UIColor(red: 0.45, green: 0.48, blue: 0.54, alpha: 1).cgColor,
+                UIColor(red: 0.24, green: 0.26, blue: 0.31, alpha: 1).cgColor,
+                UIColor(red: 0.36, green: 0.39, blue: 0.45, alpha: 1).cgColor,
+                UIColor(red: 0.22, green: 0.24, blue: 0.29, alpha: 1).cgColor,
+            ]
+            gradient.locations = [0.0, 0.28, 0.65, 1.0]
+            gradient.startPoint = CGPoint(x: 0.1, y: 0.0)
+            gradient.endPoint = CGPoint(x: 0.9, y: 1.0)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
 }
 
 /// 用布局的内部绘制入口画出某段高亮被按住时的样子，与标签在触摸期间的绘制走同一段代码。

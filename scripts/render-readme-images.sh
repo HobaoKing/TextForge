@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-# 重新生成 README 的配图：在模拟器里运行 scripts/readme-images/Gallery.swift，把渲染出的 PNG 拷到 docs/images。
-# 每张图对应 README 的一个小节，文件名以小节编号开头。参数为已启动模拟器的 UDID，或 booted。
+# 重新生成详细指南的配图：在模拟器里运行 scripts/readme-images/Gallery.swift，把渲染出的 PNG 拷到 docs/images。
+# 每张图对应 docs/guide.md 的一个小节，文件名以小节编号开头。参数为已启动模拟器的 UDID，或 booted。
 if [[ $# != 1 ]]; then
     echo "Usage: bash scripts/render-readme-images.sh <booted-simulator-udid|booted>" >&2
     exit 2
@@ -54,10 +54,10 @@ fi
 # 比对本次新生成的文件，不能用 docs/images 里上次遗留的图补上缺项。
 shopt -s nullglob
 images=("$container/Documents/"*.png)
-expected="$(awk -F'"' '/^<img src="docs\/images\/[^\"]+\.png"/ { sub(/^docs\/images\//, "", $2); print $2 }' "$repo_dir/README.md" | LC_ALL=C sort)"
+expected="$(awk -F'"' '/^<img src="(docs\/)?images\/[0-9]+\.[0-9]+-[^\"]+\.png"/ { sub(/^(docs\/)?images\//, "", $2); print $2 }' "$repo_dir/docs/guide.md" | LC_ALL=C sort)"
 actual="$(for image in "${images[@]}"; do printf '%s\n' "${image##*/}"; done | LC_ALL=C sort)"
 if (( ${#images[@]} == 0 )) || [[ "$expected" != "$actual" ]]; then
-    echo "Rendered PNGs do not match the README.md image references (expected vs. actual):" >&2
+    echo "Rendered PNGs do not match the docs/guide.md image references (expected vs. actual):" >&2
     diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") >&2 || true
     exit 1
 fi
