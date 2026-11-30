@@ -159,7 +159,7 @@ final class CommentComposerController: UIViewController, UITextViewDelegate {
 https://github.com/HobaoKing/TextForge.git
 ```
 
-建议选择 **Up to Next Minor Version**（起始版本 `1.0.8`），将 `TextForge` 加入目标 target。Swift 使用 `import TextForge`，Objective-C 使用 `@import TextForge;`。全库零第三方依赖。
+建议选择 **Up to Next Minor Version**（起始版本 `1.0.81`），将 `TextForge` 加入目标 target。Swift 使用 `import TextForge`，Objective-C 使用 `@import TextForge;`。全库零第三方依赖。
 
 <details>
 <summary>在 Package.swift 中声明依赖、锁定精确版本或本地调试</summary>
@@ -176,9 +176,9 @@ let package = Package(
     ],
     dependencies: [
         // 跟随同主版本内的兼容更新（推荐）：
-        .package(url: "https://github.com/HobaoKing/TextForge.git", from: "1.0.8")
+        .package(url: "https://github.com/HobaoKing/TextForge.git", from: "1.0.81")
         // 生产环境严格锁定版本：
-        // .package(url: "https://github.com/HobaoKing/TextForge.git", exact: "1.0.8")
+        // .package(url: "https://github.com/HobaoKing/TextForge.git", exact: "1.0.81")
         // 本地联调库源码：
         // .package(path: "../TextForge")
     ],

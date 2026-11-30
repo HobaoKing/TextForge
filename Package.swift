@@ -7,7 +7,11 @@ let package = Package(
     platforms: [.iOS(.v15)],
     products: [.library(name: "TextForge", targets: ["TextForge"])],
     targets: [
-        .target(name: "TextForge", linkerSettings: [.linkedFramework("WebKit"), .linkedLibrary("xml2")]),
+        .target(
+            name: "TextForge",
+            resources: [.copy("PrivacyInfo.xcprivacy")],
+            linkerSettings: [.linkedFramework("WebKit"), .linkedLibrary("xml2")]
+        ),
         .testTarget(name: "TextForgeTests", dependencies: ["TextForge"])
     ]
 )
